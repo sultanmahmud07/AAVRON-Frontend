@@ -1,0 +1,320 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@layer base {
+  :root {
+    --background: #080808;
+    --foreground: #f8f8f6;
+    --surface: #101010;
+    --surface-elevated: #161616;
+    --surface-card: #141414;
+
+    --card: #121212;
+    --card-foreground: #f8f8f6;
+
+    --popover: #121212;
+    --popover-foreground: #f8f8f6;
+
+    --primary: #c9a227;
+    --primary-foreground: #000000;
+    --primary-light: #e5c76b;
+    --primary-dark: #96781b;
+
+    --secondary: #1a1a1a;
+    --secondary-foreground: #f8f8f6;
+
+    --muted: #1e1e1e;
+    --muted-foreground: #9ca3af;
+
+    --accent: #222222;
+    --accent-foreground: #e5c76b;
+
+    --destructive: #991b1b;
+    --destructive-foreground: #ffffff;
+
+    --border: #242424;
+    --border-gold: rgba(201, 162, 39, 0.25);
+    --border-gold-glow: rgba(201, 162, 39, 0.5);
+    --input: #202020;
+    --ring: #c9a227;
+
+    --radius: 0.5rem;
+
+    --gold-gradient: linear-gradient(135deg, #e5c76b 0%, #c9a227 50%, #96781b 100%);
+    --gold-text-gradient: linear-gradient(135deg, #fff2be 0%, #e5c76b 40%, #c9a227 100%);
+    --dark-gradient: linear-gradient(180deg, rgba(16, 16, 16, 0.9) 0%, rgba(8, 8, 8, 0.98) 100%);
+  }
+
+  * {
+    border-color: var(--border);
+    outline-color: var(--ring);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
+  /* Lenis Smooth Scroll Optimization */
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+
+  .lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+  }
+
+  .lenis.lenis-stopped {
+    overflow: hidden;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+}
+
+/* Glassmorphism Luxury Utilities */
+.glass-nav {
+  background: rgba(10, 10, 10, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.glass-card {
+  background: rgba(18, 18, 18, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+}
+
+.glass-card-gold {
+  background: rgba(18, 18, 18, 0.8);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(201, 162, 39, 0.22);
+  box-shadow: 0 10px 35px 0 rgba(0, 0, 0, 0.45), 0 0 15px rgba(201, 162, 39, 0.05);
+}
+
+.glass-modal {
+  background: rgba(14, 14, 14, 0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(201, 162, 39, 0.25);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+}
+
+.glass-drawer {
+  background: rgba(12, 12, 12, 0.94);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-left: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: -10px 0 40px rgba(0, 0, 0, 0.6);
+}
+
+.glass-pill {
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Gold Accents & Highlights */
+.gold-text-gradient {
+  background: linear-gradient(135deg, #ffffff 0%, #f4df91 40%, #c9a227 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.gold-gradient-bg {
+  background: linear-gradient(135deg, #e5c76b 0%, #c9a227 50%, #96781b 100%);
+}
+
+.gold-glow {
+  box-shadow: 0 0 25px rgba(201, 162, 39, 0.22);
+}
+
+.gold-glow-subtle {
+  box-shadow: 0 0 15px rgba(201, 162, 39, 0.12);
+}
+
+.gold-border-hover {
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.gold-border-hover:hover {
+  border-color: rgba(201, 162, 39, 0.45);
+  box-shadow: 0 0 20px rgba(201, 162, 39, 0.12);
+}
+
+/* Custom Scrollbar for Luxury Look */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #080808;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #282828;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #c9a227;
+}
+
+/* Animation Utilities */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(12px, -12px) scale(1.05);
+  }
+}
+
+@keyframes goldShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes borderBreathing {
+  0%, 100% {
+    border-color: rgba(201, 162, 39, 0.25);
+    box-shadow: 0 0 15px rgba(201, 162, 39, 0.05);
+  }
+  50% {
+    border-color: rgba(201, 162, 39, 0.55);
+    box-shadow: 0 0 30px rgba(201, 162, 39, 0.18);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 3.5s ease-in-out infinite;
+}
+
+.animate-float-slow {
+  animation: floatSlow 8s ease-in-out infinite;
+}
+
+.animate-border-breathing {
+  animation: borderBreathing 4s ease-in-out infinite;
+}
+
+.gold-shimmer-btn {
+  background-size: 200% auto;
+  transition: all 0.4s ease;
+}
+
+.gold-shimmer-btn:hover {
+  background-position: right center;
+  box-shadow: 0 0 25px rgba(201, 162, 39, 0.4);
+}
+
+/* Reduced Motion Compliance */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ==========================================================================
+   Print Stylesheet for Single-Page Official Invoice Receipts
+   ========================================================================== */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 8mm 10mm;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+    overflow: visible !important;
+    height: auto !important;
+    min-height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  header,
+  nav,
+  footer,
+  aside,
+  .no-print,
+  [data-announcement-bar],
+  #google-tag-manager,
+  iframe {
+    display: none !important;
+  }
+
+  .print-invoice-page {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    page-break-after: avoid !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+  }
+}
