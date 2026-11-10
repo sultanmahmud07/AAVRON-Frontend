@@ -16,20 +16,20 @@ export default function Error({
   }, [error]);
 
   return (
-    <div className="min-h-[70vh] bg-[#080808] flex items-center justify-center px-4 py-16">
-      <div className="max-w-md w-full text-center space-y-6 glass-card rounded-3xl p-8 sm:p-12 border border-[#242424] shadow-2xl">
-        <div className="w-16 h-16 rounded-full bg-[#181818] border border-[#2a2a2a] flex items-center justify-center mx-auto text-[#ef4444]">
+    <div className="min-h-[70vh] bg-[#fafafa] flex items-center justify-center px-4 py-16">
+      <div className="max-w-md w-full text-center space-y-6 bg-white rounded-xl p-8 sm:p-10 border border-gray-200 shadow-sm">
+        <div className="w-16 h-16 rounded-full bg-red-50 border border-red-200 flex items-center justify-center mx-auto text-red-600">
           <AlertTriangle className="w-8 h-8" />
         </div>
 
         <div className="space-y-2">
-          <span className="text-xs uppercase tracking-[0.3em] font-semibold text-[#ef4444]">
+          <span className="text-xs uppercase tracking-[0.25em] font-bold text-red-600">
             System Notification
           </span>
-          <h1 className="font-serif text-2xl font-bold text-[#f8f8f6]">
+          <h1 className="text-2xl font-bold text-neutral-900">
             Something went wrong
           </h1>
-          <p className="text-xs text-[#888888] leading-relaxed">
+          <p className="text-xs text-neutral-600 leading-relaxed">
             We encountered an unexpected issue while loading this page. Please try
             refreshing or return to our shop.
           </p>
@@ -37,15 +37,16 @@ export default function Error({
 
         <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
           <button
+            type="button"
             onClick={() => reset()}
-            className="px-6 py-3 bg-[#c9a227] hover:bg-[#e5c76b] text-black font-bold text-xs uppercase tracking-widest rounded-xl transition-all flex items-center justify-center gap-2"
+            className="px-6 py-3 bg-[#3b0305] hover:bg-[#52080b] text-white font-bold text-xs uppercase tracking-wider rounded transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Try Again</span>
           </button>
           <Link
             href="/"
-            className="px-6 py-3 bg-[#181818] hover:bg-[#222222] text-[#f8f8f6] font-semibold text-xs uppercase tracking-widest rounded-xl border border-[#2b2b2b] transition-colors"
+            className="px-6 py-3 bg-white hover:bg-neutral-100 text-neutral-900 font-semibold text-xs uppercase tracking-wider rounded border border-neutral-800 transition-colors"
           >
             Go to Home
           </Link>

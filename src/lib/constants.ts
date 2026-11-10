@@ -50,8 +50,12 @@ export const NAV_LINKS = [
   { name: "Acid Wash", href: "/categories/acid-wash" },
   { name: "Hoodies", href: "/categories/hoodies" },
   { name: "Baggy Pants", href: "/categories/baggy-pants" },
+  { name: "T-Shirts", href: "/products?category=t-shirts" },
   { name: "New Arrivals", href: "/categories/new-arrivals" },
+  { name: "Best Sellers", href: "/categories/best-sellers" },
+  { name: "Collections", href: "/categories" },
   { name: "About", href: "/about" },
+  { name: "Contact", href: "/contact" },
 ];
 
 export const FOOTER_LINKS = {

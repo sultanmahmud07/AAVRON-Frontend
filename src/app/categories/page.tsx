@@ -3,68 +3,75 @@ import Link from "next/link";
 import Image from "next/image";
 import { getCategories } from "@/lib/services/category-service";
 import { Breadcrumb } from "@/components/common/breadcrumb";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Categories & Collections",
   description:
-    "Discover ARVYNO categories: Heavyweight Hoodies (350+ GSM), Premium T-Shirts (260 GSM), Tailored Striped Shirts, New Arrivals, and Best Sellers.",
+    "Discover ARVYNO categories: Heavyweight Hoodies (350+ GSM), Drop Shoulder T-Shirts (220+ GSM), Acid Wash, Baggy Pants, New Arrivals, and Best Sellers.",
 };
 
 export default async function CategoriesPage() {
   const categories = await getCategories();
 
   return (
-    <div className="min-h-screen bg-[#080808] pb-24">
+    <div className="min-h-screen bg-white pb-20">
       {/* Header Banner */}
-      <div className="bg-[#0e0e0e] border-b border-[#1c1c1c] py-10 sm:py-14">
+      <div className="bg-[#fafafa] border-b border-gray-200 py-8 sm:py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Breadcrumb items={[{ label: "Categories" }]} />
-          <div className="mt-4 space-y-2">
-            <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#f8f8f6]">
+          <div className="mt-3 space-y-1.5">
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-neutral-900">
               Curated Categories
             </h1>
-            <p className="text-xs sm:text-sm text-[#888888] max-w-2xl leading-relaxed">
-              Explore our specialized collections, from 350+ GSM fleece hoodies and 260 GSM organic tees to tailored Egyptian poplin striped shirts.
+            <p className="text-xs sm:text-sm text-neutral-600 max-w-2xl leading-relaxed">
+              Explore our specialized collections, from 350+ GSM fleece hoodies
+              and 220+ GSM drop shoulder tees to interlock baggy pants.
             </p>
           </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {categories.map((category) => (
             <Link
               key={category.id}
               href={`/categories/${category.slug}`}
-              className="group relative h-96 sm:h-[440px] rounded-3xl overflow-hidden glass-card border border-[#262626] hover:border-[#c9a227]/50 transition-all duration-500 flex flex-col justify-end p-8 shadow-2xl"
+              className="group bg-white rounded-md border border-gray-200 hover:border-[#3b0305] overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300 flex flex-col"
             >
-              <Image
-                src={category.image}
-                alt={category.name}
-                fill
-                sizes="(max-width: 768px) 100vw, 50vw"
-                className="object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent group-hover:via-black/50 transition-all" />
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f5f5f5]">
+                <Image
+                  src={category.image}
+                  alt={category.name}
+                  fill
+                  sizes="(max-width: 768px) 100vw, 33vw"
+                  className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                />
+                {category.badge && (
+                  <span className="absolute top-3 left-3 bg-[#3b0305] text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded">
+                    {category.badge}
+                  </span>
+                )}
+              </div>
 
-              <div className="relative z-10 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold tracking-widest text-[#c9a227] uppercase">
+              <div className="p-5 flex-1 flex flex-col justify-between gap-3">
+                <div className="space-y-1.5">
+                  <span className="text-[11px] font-bold tracking-wider text-[#3b0305] uppercase">
                     {category.itemCount} Designs Available
                   </span>
-                  <div className="p-3 rounded-full bg-white/10 group-hover:bg-[#c9a227] group-hover:text-black text-white transition-all">
-                    <ArrowUpRight className="w-5 h-5" />
-                  </div>
+                  <h2 className="text-xl font-bold text-neutral-900 group-hover:text-[#3b0305] transition-colors">
+                    {category.name}
+                  </h2>
+                  <p className="text-xs text-neutral-600 line-clamp-2 leading-relaxed">
+                    {category.description}
+                  </p>
                 </div>
 
-                <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#f8f8f6] group-hover:text-[#e5c76b] transition-colors">
-                  {category.name}
-                </h2>
-
-                <p className="text-sm text-[#999999] max-w-xl leading-relaxed">
-                  {category.description}
-                </p>
+                <div className="pt-3 border-t border-gray-100 flex items-center justify-between text-xs font-bold text-[#3b0305]">
+                  <span>Browse Collection</span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                </div>
               </div>
             </Link>
           ))}

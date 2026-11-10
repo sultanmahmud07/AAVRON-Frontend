@@ -21,20 +21,21 @@ export function SectionHeading({
 }: SectionHeadingProps) {
   return (
     <div
-      className={`flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10 ${align === "center" ? "text-center md:text-center items-center" : ""
-        }`}
+      className={`flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 ${
+        align === "center" ? "text-center md:text-center items-center" : ""
+      }`}
     >
-      <div className="space-y-1.5 max-w-2xl">
+      <div className="space-y-1 max-w-2xl">
         {subtitle && (
-          <p className="text-[10px] md:text-xs font-semibold tracking-[0.3em] uppercase text-[#c9a227]">
+          <p className="text-[11px] font-bold tracking-[0.22em] uppercase text-[#3b0305]">
             {subtitle}
           </p>
         )}
-        <h2 className="font-serif text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight text-[#f8f8f6]">
+        <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-neutral-900">
           {title}
         </h2>
         {description && (
-          <p className="text-xs md:text-sm text-[#888888] leading-relaxed pt-1">
+          <p className="text-xs md:text-sm text-neutral-600 leading-relaxed pt-0.5">
             {description}
           </p>
         )}
@@ -43,7 +44,7 @@ export function SectionHeading({
       {viewAllHref && (
         <Link
           href={viewAllHref}
-          className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#e5c76b] hover:text-[#ffffff] group transition-colors flex-shrink-0"
+          className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#3b0305] hover:text-[#681014] group transition-colors flex-shrink-0"
         >
           <span>{viewAllLabel}</span>
           <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />

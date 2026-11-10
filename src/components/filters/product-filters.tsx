@@ -13,15 +13,14 @@ const COLORS = [
   { name: "White", hex: "#f5f5f0" },
   { name: "Cream", hex: "#f3e8d6" },
   { name: "Maroon", hex: "#6b1d2f" },
-  { name: "Sand", hex: "#d8c5aa" },
-  { name: "Navy", hex: "#1c2638" },
-  { name: "Olive", hex: "#636e52" },
-  { name: "Blue", hex: "#7ba4c9" },
+  { name: "Coffee", hex: "#6f4e37" },
+  { name: "Biscuit", hex: "#d8c3a5" },
   { name: "Pink", hex: "#dcae96" },
+  { name: "Grey", hex: "#4a4a4e" },
 ];
 
 const SORT_OPTIONS: { label: string; value: SortOption }[] = [
-  { label: "Featured Atelier", value: "featured" },
+  { label: "Featured", value: "featured" },
   { label: "Newest Drops", value: "newest" },
   { label: "Price: Low to High", value: "price-asc" },
   { label: "Price: High to Low", value: "price-desc" },
@@ -46,7 +45,6 @@ export function ProductFilters({
 
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
-  // Current filter state from URL
   const queryCategory = searchParams.get("category") || "";
   const effectiveCategory = activeCategorySlug || queryCategory;
   const currentSort = (searchParams.get("sort") as SortOption) || "featured";
@@ -94,32 +92,36 @@ export function ProductFilters({
     currentSort !== "featured";
 
   const getCategoryTitle = (slug: string) => {
+    if (slug === "t-shirts") return "T-Shirts";
+    if (slug === "trending") return "Trending";
     const found = CATEGORIES.find((c) => c.slug === slug);
     return found ? found.name : slug;
   };
 
   const filterContent = (
-    <div className="space-y-7">
+    <div className="space-y-6">
       {/* Category Navigation */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h4 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#a0a0a0]">
+          <h4 className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-700">
             Collections
           </h4>
-          <span className="text-[10px] text-[#555555] font-mono">
+          <span className="text-[10px] text-neutral-500 font-mono">
             {CATEGORIES.length + 1}
           </span>
         </div>
         <div className="space-y-1">
           <button
+            type="button"
             onClick={() => handleCategorySelect(null)}
-            className={`w-full text-left text-xs py-2 px-3 rounded-lg transition-all flex items-center justify-between ${pathname === "/products" && !queryCategory
-                ? "bg-[#c9a227]/15 text-[#e5c76b] font-medium border-l-2 border-[#c9a227]"
-                : "text-[#888888] hover:text-[#f8f8f6] hover:bg-[#161616]"
-              }`}
+            className={`w-full text-left text-xs py-2 px-3 rounded transition-all flex items-center justify-between cursor-pointer ${
+              pathname === "/products" && !queryCategory
+                ? "bg-[#3b0305]/10 text-[#3b0305] font-bold border-l-2 border-[#3b0305]"
+                : "text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100"
+            }`}
           >
             <span>All Products</span>
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#181818] text-[#666666]">
+            <span className="text-[10px] px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-600">
               All
             </span>
           </button>
@@ -128,18 +130,21 @@ export function ProductFilters({
             return (
               <button
                 key={cat.slug}
+                type="button"
                 onClick={() => handleCategorySelect(cat.slug)}
-                className={`w-full text-left text-xs py-2 px-3 rounded-lg transition-all flex items-center justify-between ${isCatActive
-                    ? "bg-[#c9a227]/15 text-[#e5c76b] font-medium border-l-2 border-[#c9a227]"
-                    : "text-[#888888] hover:text-[#f8f8f6] hover:bg-[#161616]"
-                  }`}
+                className={`w-full text-left text-xs py-2 px-3 rounded transition-all flex items-center justify-between cursor-pointer ${
+                  isCatActive
+                    ? "bg-[#3b0305]/10 text-[#3b0305] font-bold border-l-2 border-[#3b0305]"
+                    : "text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100"
+                }`}
               >
                 <span className="truncate pr-2">{cat.name}</span>
                 <span
-                  className={`text-[10px] px-2 py-0.5 rounded-full ${isCatActive
-                      ? "bg-[#c9a227]/20 text-[#e5c76b]"
-                      : "bg-[#181818] text-[#666666]"
-                    }`}
+                  className={`text-[10px] px-2 py-0.5 rounded-full ${
+                    isCatActive
+                      ? "bg-[#3b0305] text-white"
+                      : "bg-neutral-100 text-neutral-600"
+                  }`}
                 >
                   {cat.itemCount}
                 </span>
@@ -149,18 +154,19 @@ export function ProductFilters({
         </div>
       </div>
 
-      <div className="border-t border-[#1c1c1c]" />
+      <div className="border-t border-gray-200" />
 
       {/* Size Filter */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h4 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#a0a0a0]">
+          <h4 className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-700">
             Size
           </h4>
           {currentSize && (
             <button
+              type="button"
               onClick={() => updateParam("size", null)}
-              className="text-[10px] text-[#c9a227] hover:underline"
+              className="text-[11px] text-[#3b0305] font-semibold hover:underline cursor-pointer"
             >
               Clear
             </button>
@@ -172,11 +178,13 @@ export function ProductFilters({
             return (
               <button
                 key={size}
+                type="button"
                 onClick={() => updateParam("size", isSelected ? null : size)}
-                className={`h-9 text-xs font-semibold rounded-lg border transition-all flex items-center justify-center ${isSelected
-                    ? "bg-[#c9a227] text-black border-[#c9a227] shadow-[0_0_12px_rgba(201,162,39,0.35)] scale-[1.02]"
-                    : "bg-[#141414] text-[#a0a0a0] border-[#242424] hover:border-[#444444] hover:text-white"
-                  }`}
+                className={`h-9 text-xs font-semibold rounded border transition-all flex items-center justify-center cursor-pointer ${
+                  isSelected
+                    ? "bg-[#3b0305] text-white border-[#3b0305]"
+                    : "bg-white text-neutral-700 border-gray-300 hover:border-[#3b0305] hover:text-[#3b0305]"
+                }`}
               >
                 {size}
               </button>
@@ -185,18 +193,19 @@ export function ProductFilters({
         </div>
       </div>
 
-      <div className="border-t border-[#1c1c1c]" />
+      <div className="border-t border-gray-200" />
 
       {/* Color Palette Filter */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h4 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#a0a0a0]">
-            Color Palette
+          <h4 className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-700">
+            Color
           </h4>
           {currentColor && (
             <button
+              type="button"
               onClick={() => updateParam("color", null)}
-              className="text-[10px] text-[#c9a227] hover:underline"
+              className="text-[11px] text-[#3b0305] font-semibold hover:underline cursor-pointer"
             >
               Clear
             </button>
@@ -209,27 +218,26 @@ export function ProductFilters({
             return (
               <button
                 key={color.name}
+                type="button"
                 onClick={() =>
                   updateParam(
                     "color",
                     isSelected ? null : color.name.toLowerCase()
                   )
                 }
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg border text-xs transition-all ${isSelected
-                    ? "bg-[#1c1c1c] text-[#e5c76b] border-[#c9a227] shadow-sm font-medium"
-                    : "bg-[#131313] text-[#888888] border-[#222222] hover:border-[#383838] hover:text-[#f8f8f6]"
-                  }`}
+                className={`flex items-center gap-2 px-2.5 py-2 rounded border text-xs transition-all cursor-pointer ${
+                  isSelected
+                    ? "bg-[#3b0305]/5 text-[#3b0305] border-[#3b0305] font-semibold"
+                    : "bg-white text-neutral-700 border-gray-200 hover:border-gray-400"
+                }`}
               >
                 <span
-                  className={`w-3.5 h-3.5 rounded-full border flex-shrink-0 relative ${isSelected
-                      ? "border-[#e5c76b] ring-2 ring-[#c9a227]/40"
-                      : "border-[#444444]"
-                    }`}
+                  className="w-3.5 h-3.5 rounded-full border border-gray-300 flex-shrink-0"
                   style={{ backgroundColor: color.hex }}
                 />
                 <span className="truncate">{color.name}</span>
                 {isSelected && (
-                  <Check className="w-3 h-3 ml-auto text-[#c9a227] flex-shrink-0" />
+                  <Check className="w-3 h-3 ml-auto text-[#3b0305] flex-shrink-0" />
                 )}
               </button>
             );
@@ -237,21 +245,22 @@ export function ProductFilters({
         </div>
       </div>
 
-      <div className="border-t border-[#1c1c1c]" />
+      <div className="border-t border-gray-200" />
 
       {/* Price Range Filter */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <h4 className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#a0a0a0]">
+          <h4 className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-700">
             Price Range
           </h4>
           {(currentMinPrice || currentMaxPrice) && (
             <button
+              type="button"
               onClick={() => {
                 updateParam("minPrice", null);
                 updateParam("maxPrice", null);
               }}
-              className="text-[10px] text-[#c9a227] hover:underline"
+              className="text-[11px] text-[#3b0305] font-semibold hover:underline cursor-pointer"
             >
               Clear
             </button>
@@ -259,50 +268,54 @@ export function ProductFilters({
         </div>
         <div className="grid grid-cols-2 gap-2">
           <button
+            type="button"
             onClick={() => {
-              if (currentMaxPrice === "2000" && !currentMinPrice) {
+              if (currentMaxPrice === "700" && !currentMinPrice) {
                 updateParam("maxPrice", null);
               } else {
                 updateParam("minPrice", null);
-                updateParam("maxPrice", "2000");
+                updateParam("maxPrice", "700");
               }
             }}
-            className={`py-2 px-3 text-xs rounded-lg border text-left transition-all ${currentMaxPrice === "2000" && !currentMinPrice
-                ? "bg-[#c9a227]/15 text-[#e5c76b] border-[#c9a227]/50 font-medium"
-                : "bg-[#131313] text-[#888888] border-[#222222] hover:text-white hover:border-[#383838]"
-              }`}
+            className={`py-2 px-3 text-xs rounded border text-left transition-all cursor-pointer ${
+              currentMaxPrice === "700" && !currentMinPrice
+                ? "bg-[#3b0305] text-white border-[#3b0305] font-semibold"
+                : "bg-white text-neutral-700 border-gray-200 hover:border-gray-400"
+            }`}
           >
-            Under ৳2,000
+            Under ৳700
           </button>
           <button
+            type="button"
             onClick={() => {
-              if (currentMinPrice === "2000" && currentMaxPrice === "3000") {
+              if (currentMinPrice === "700" && currentMaxPrice === "1200") {
                 updateParam("minPrice", null);
                 updateParam("maxPrice", null);
               } else {
-                updateParam("minPrice", "2000");
-                updateParam("maxPrice", "3000");
+                updateParam("minPrice", "700");
+                updateParam("maxPrice", "1200");
               }
             }}
-            className={`py-2 px-3 text-xs rounded-lg border text-left transition-all ${currentMinPrice === "2000" && currentMaxPrice === "3000"
-                ? "bg-[#c9a227]/15 text-[#e5c76b] border-[#c9a227]/50 font-medium"
-                : "bg-[#131313] text-[#888888] border-[#222222] hover:text-white hover:border-[#383838]"
-              }`}
+            className={`py-2 px-3 text-xs rounded border text-left transition-all cursor-pointer ${
+              currentMinPrice === "700" && currentMaxPrice === "1200"
+                ? "bg-[#3b0305] text-white border-[#3b0305] font-semibold"
+                : "bg-white text-neutral-700 border-gray-200 hover:border-gray-400"
+            }`}
           >
-            ৳2,000 – ৳3,000
+            ৳700 – ৳1,200
           </button>
         </div>
       </div>
 
-      {/* Reset All Filters Button */}
       {hasActiveFilters && (
         <div className="pt-2">
           <button
+            type="button"
             onClick={clearAllFilters}
-            className="w-full py-2.5 px-3 bg-[#181818] hover:bg-[#202020] text-[#e5c76b] text-xs font-semibold uppercase tracking-wider rounded-xl border border-[#2d2d2d] hover:border-[#c9a227]/40 flex items-center justify-center gap-2 transition-all shadow-sm"
+            className="w-full py-2.5 px-3 bg-neutral-100 hover:bg-[#3b0305] text-neutral-800 hover:text-white text-xs font-bold uppercase tracking-wider rounded border border-gray-300 hover:border-[#3b0305] flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset All Filters</span>
+            <span>Reset Filters</span>
           </button>
         </div>
       )}
@@ -312,21 +325,20 @@ export function ProductFilters({
   return (
     <div className="space-y-6">
       {/* Top Filter & Sorting Toolbar */}
-      <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#1c1c1c]">
-        {/* Left: Count & Active Filter Pills */}
+      <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-gray-200">
         <div className="flex items-center flex-wrap gap-2">
-          <span className="text-xs text-[#888888] font-medium pr-2">
-            Showing <span className="text-[#f8f8f6] font-bold">{totalCount}</span>{" "}
-            {totalCount === 1 ? "garment" : "garments"}
+          <span className="text-xs text-neutral-600 font-medium pr-2">
+            Showing <span className="text-neutral-900 font-bold">{totalCount}</span>{" "}
+            {totalCount === 1 ? "product" : "products"}
           </span>
 
-          {/* Active Category Tag */}
           {effectiveCategory && pathname === "/products" && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#181818] border border-[#c9a227]/30 text-xs text-[#e5c76b]">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#3b0305]/10 border border-[#3b0305]/25 text-xs font-medium text-[#3b0305]">
               <span>Collection: {getCategoryTitle(effectiveCategory)}</span>
               <button
+                type="button"
                 onClick={() => handleCategorySelect(null)}
-                className="hover:text-white"
+                className="hover:text-neutral-900 cursor-pointer"
                 aria-label="Remove category filter"
               >
                 <X className="w-3 h-3" />
@@ -334,13 +346,13 @@ export function ProductFilters({
             </span>
           )}
 
-          {/* Active Size Tag */}
           {currentSize && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#181818] border border-[#c9a227]/30 text-xs text-[#e5c76b]">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#3b0305]/10 border border-[#3b0305]/25 text-xs font-medium text-[#3b0305]">
               <span>Size: {currentSize}</span>
               <button
+                type="button"
                 onClick={() => updateParam("size", null)}
-                className="hover:text-white"
+                className="hover:text-neutral-900 cursor-pointer"
                 aria-label="Remove size filter"
               >
                 <X className="w-3 h-3" />
@@ -348,13 +360,13 @@ export function ProductFilters({
             </span>
           )}
 
-          {/* Active Color Tag */}
           {currentColor && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#181818] border border-[#c9a227]/30 text-xs text-[#e5c76b] capitalize">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#3b0305]/10 border border-[#3b0305]/25 text-xs font-medium text-[#3b0305] capitalize">
               <span>Color: {currentColor}</span>
               <button
+                type="button"
                 onClick={() => updateParam("color", null)}
-                className="hover:text-white"
+                className="hover:text-neutral-900 cursor-pointer"
                 aria-label="Remove color filter"
               >
                 <X className="w-3 h-3" />
@@ -362,9 +374,8 @@ export function ProductFilters({
             </span>
           )}
 
-          {/* Active Price Tag */}
           {(currentMinPrice || currentMaxPrice) && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#181818] border border-[#c9a227]/30 text-xs text-[#e5c76b]">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#3b0305]/10 border border-[#3b0305]/25 text-xs font-medium text-[#3b0305]">
               <span>
                 {currentMinPrice && currentMaxPrice
                   ? `৳${currentMinPrice} – ৳${currentMaxPrice}`
@@ -373,11 +384,12 @@ export function ProductFilters({
                     : `> ৳${currentMinPrice}`}
               </span>
               <button
+                type="button"
                 onClick={() => {
                   updateParam("minPrice", null);
                   updateParam("maxPrice", null);
                 }}
-                className="hover:text-white"
+                className="hover:text-neutral-900 cursor-pointer"
                 aria-label="Remove price filter"
               >
                 <X className="w-3 h-3" />
@@ -385,82 +397,74 @@ export function ProductFilters({
             </span>
           )}
 
-          {/* Clear All pill */}
           {hasActiveFilters && (
             <button
+              type="button"
               onClick={clearAllFilters}
-              className="text-xs text-[#a0a0a0] hover:text-[#c9a227] underline underline-offset-2 pl-1 transition-colors"
+              className="text-xs text-neutral-500 hover:text-[#3b0305] underline underline-offset-2 pl-1 transition-colors cursor-pointer"
             >
               Clear all
             </button>
           )}
         </div>
 
-        {/* Right: Mobile Trigger & Luxury Sort Selector */}
         <div className="flex items-center gap-3 self-end sm:self-auto">
-          {/* Mobile Filter Button */}
           <button
+            type="button"
             onClick={() => setMobileFilterOpen(true)}
-            className="lg:hidden px-3.5 py-2 bg-[#141414] hover:bg-[#1e1e1e] text-[#f8f8f6] border border-[#2a2a2a] rounded-xl text-xs font-semibold flex items-center gap-2 transition-all"
+            className="lg:hidden px-3.5 py-2 bg-white hover:bg-neutral-50 text-neutral-900 border border-gray-300 rounded text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#c9a227]" />
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#3b0305]" />
             <span>Filters</span>
             {hasActiveFilters && (
-              <span className="w-2 h-2 rounded-full bg-[#c9a227]" />
+              <span className="w-2 h-2 rounded-full bg-[#3b0305]" />
             )}
           </button>
 
-          {/* Luxury Sort Selector */}
           <div className="relative">
             <select
               value={currentSort}
               onChange={(e) => updateParam("sort", e.target.value)}
-              className="appearance-none bg-[#141414] hover:bg-[#1a1a1a] border border-[#262626] focus:border-[#c9a227] text-[#f8f8f6] rounded-xl pl-3.5 pr-8 py-2 text-xs font-medium focus:outline-none transition-colors cursor-pointer"
+              aria-label="Sort products"
+              className="appearance-none bg-white hover:bg-neutral-50 border border-gray-300 focus:border-[#3b0305] text-neutral-900 rounded pl-3.5 pr-8 py-2 text-xs font-medium focus:outline-none transition-colors cursor-pointer"
             >
               {SORT_OPTIONS.map((opt) => (
-                <option
-                  key={opt.value}
-                  value={opt.value}
-                  className="bg-[#141414] text-[#f8f8f6]"
-                >
+                <option key={opt.value} value={opt.value}>
                   Sort: {opt.label}
                 </option>
               ))}
             </select>
-            <ChevronDown className="w-3.5 h-3.5 text-[#888888] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <ChevronDown className="w-3.5 h-3.5 text-neutral-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           </div>
         </div>
       </div>
 
-      {/* Main Content Layout with Sidebar & Children */}
+      {/* Main Content Layout with Sidebar & Grid */}
       <div className="flex flex-col lg:flex-row gap-8 items-start">
-        {/* Desktop Sticky Sidebar */}
-        <aside className="hidden lg:block w-72 flex-shrink-0 bg-[#0f0f0f] rounded-2xl p-6 border border-[#1e1e1e] h-fit sticky top-24 shadow-xl">
+        <aside className="hidden lg:block w-68 flex-shrink-0 bg-white rounded-md p-5 border border-gray-200 h-fit sticky top-28 shadow-xs">
           {filterContent}
         </aside>
 
-        {/* Product Grid / Main View Area */}
-        <div className="flex-1 min-w-0 w-full">
-          {children}
-        </div>
+        <div className="flex-1 min-w-0 w-full">{children}</div>
       </div>
 
-      {/* Mobile Slide-in Drawer */}
+      {/* Mobile Slide-in Filter Drawer */}
       {mobileFilterOpen && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
           <div
-            className="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-black/55 backdrop-blur-xs transition-opacity"
             onClick={() => setMobileFilterOpen(false)}
           />
-          <div className="fixed inset-y-0 right-0 max-w-xs w-full bg-[#101010] p-6 flex flex-col justify-between shadow-2xl border-l border-[#222222] overflow-y-auto animate-in slide-in-from-right duration-300">
+          <div className="fixed inset-y-0 right-0 max-w-xs w-full bg-white text-neutral-900 p-6 flex flex-col justify-between shadow-2xl border-l border-gray-200 overflow-y-auto animate-in slide-in-from-right duration-250">
             <div className="space-y-6">
-              <div className="flex items-center justify-between pb-4 border-b border-[#202020]">
-                <h3 className="font-serif text-base font-bold text-[#f8f8f6]">
-                  Filter & Refine
+              <div className="flex items-center justify-between pb-4 border-b border-gray-200">
+                <h3 className="text-base font-bold text-neutral-900">
+                  Filter &amp; Refine
                 </h3>
                 <button
+                  type="button"
                   onClick={() => setMobileFilterOpen(false)}
-                  className="p-1 text-[#777777] hover:text-white rounded-lg"
+                  className="p-1 text-neutral-500 hover:text-neutral-900 rounded-lg cursor-pointer"
                   aria-label="Close filters"
                 >
                   <X className="w-5 h-5" />
@@ -471,8 +475,9 @@ export function ProductFilters({
             </div>
 
             <button
+              type="button"
               onClick={() => setMobileFilterOpen(false)}
-              className="mt-8 w-full py-3 bg-[#c9a227] hover:bg-[#e5c76b] text-black font-bold text-xs uppercase tracking-widest rounded-xl transition-all shadow-lg active:scale-98"
+              className="mt-8 w-full py-3 bg-[#3b0305] hover:bg-[#52080b] text-white font-bold text-xs uppercase tracking-wider rounded transition-colors cursor-pointer"
             >
               View {totalCount} {totalCount === 1 ? "Result" : "Results"}
             </button>

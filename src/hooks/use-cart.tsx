@@ -7,9 +7,13 @@ import { DELIVERY_CONFIG } from "@/lib/constants";
 import * as fbq from "@/lib/fpixel";
 import { gtmEcommerceEvent } from "@/lib/gtm";
 
+interface AddItemOptions {
+  openDrawer?: boolean;
+}
+
 interface CartContextType {
   items: CartItem[];
-  addItem: (item: Omit<CartItem, "id">) => void;
+  addItem: (item: Omit<CartItem, "id">, options?: AddItemOptions) => void;
   removeItem: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
   clearCart: () => void;
@@ -45,7 +49,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [items, isLoaded]);
 
-  const addItem = (newItem: Omit<CartItem, "id">) => {
+  const addItem = (
+    newItem: Omit<CartItem, "id">,
+    options: AddItemOptions = { openDrawer: true }
+  ) => {
     const cartItemId = `${newItem.productId}_${newItem.size}_${newItem.color.replace(/\s+/g, "-")}`;
     setItems((prev) => {
       const existingIndex = prev.findIndex((item) => item.id === cartItemId);
@@ -62,7 +69,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         return [...prev, { ...newItem, id: cartItemId }];
       }
     });
-    setIsCartOpen(true);
+    if (options.openDrawer !== false) {
+      setIsCartOpen(true);
+    }
     fbq.event("AddToCart", {
       content_ids: [newItem.productId],
       content_name: newItem.name,

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Image from "next/image";
@@ -33,13 +34,11 @@ export async function generateMetadata({
   const category = await getCategoryBySlug(slug);
 
   if (!category) {
-    return {
-      title: "Category Not Found",
-    };
+    return { title: "Category Not Found" };
   }
 
   return {
-    title: `${category.name} — Luxury Menswear Collection`,
+    title: `${category.name} — ARVYNO Collection`,
     description: category.description,
     openGraph: {
       title: `${category.name} | ARVYNO`,
@@ -80,9 +79,9 @@ export default async function CategoryDetailPage({
   const products = await getProducts(filters);
 
   return (
-    <div className="min-h-screen bg-[#080808] pb-24">
-      {/* Category Hero Banner */}
-      <div className="relative bg-[#0e0e0e] border-b border-[#1c1c1c] overflow-hidden">
+    <div className="min-h-screen bg-white pb-20">
+      {/* Category Header Banner */}
+      <div className="relative bg-[#3b0305] text-white overflow-hidden">
         <div className="absolute inset-0 opacity-20">
           <Image
             src={category.image}
@@ -92,24 +91,26 @@ export default async function CategoryDetailPage({
             className="object-cover"
             priority
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0e0e0e] via-[#0e0e0e]/90 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#3b0305] via-[#3b0305]/90 to-[#3b0305]/50" />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-          <Breadcrumb
-            items={[
-              { label: "Categories", href: "/categories" },
-              { label: category.name },
-            ]}
-          />
-          <div className="mt-4 space-y-2 max-w-2xl">
-            <span className="text-xs uppercase tracking-[0.3em] font-semibold text-[#c9a227]">
-              ARVYNO Atelier
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+          <div className="[&_nav_ol]:text-white/75 [&_nav_a]:text-white/80 [&_nav_a:hover]:text-white [&_nav_span]:text-white [&_svg]:text-white/60">
+            <Breadcrumb
+              items={[
+                { label: "Categories", href: "/categories" },
+                { label: category.name },
+              ]}
+            />
+          </div>
+          <div className="mt-3 space-y-2 max-w-2xl">
+            <span className="text-[11px] uppercase tracking-[0.25em] font-bold text-white/80">
+              ARVYNO Collection
             </span>
-            <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#f8f8f6]">
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white">
               {category.name}
             </h1>
-            <p className="text-xs sm:text-sm text-[#a0a0a0] leading-relaxed pt-1">
+            <p className="text-xs sm:text-sm text-white/85 leading-relaxed pt-1">
               {category.description}
             </p>
           </div>
@@ -118,16 +119,18 @@ export default async function CategoryDetailPage({
 
       {/* Main Filter & Grid Section */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
-        <ProductFilters
-          totalCount={products.length}
-          activeCategorySlug={category.slug}
-        >
-          <ProductGrid
-            products={products}
-            columns={3}
-            emptyMessage={`No garments found in ${category.name} matching your active filters.`}
-          />
-        </ProductFilters>
+        <Suspense fallback={<div className="py-12 text-center text-xs text-neutral-500">Loading filters...</div>}>
+          <ProductFilters
+            totalCount={products.length}
+            activeCategorySlug={category.slug}
+          >
+            <ProductGrid
+              products={products}
+              columns={3}
+              emptyMessage={`No garments found in ${category.name} matching your active filters.`}
+            />
+          </ProductFilters>
+        </Suspense>
       </div>
     </div>
   );

@@ -25,13 +25,11 @@ export async function generateMetadata({
   const product = await getProductBySlug(slug);
 
   if (!product) {
-    return {
-      title: "Product Not Found",
-    };
+    return { title: "Product Not Found" };
   }
 
   return {
-    title: `${product.name} | ARVYNO Luxury Atelier`,
+    title: `${product.name} | ARVYNO`,
     description: product.description,
     openGraph: {
       title: `${product.name} — ARVYNO`,
@@ -69,12 +67,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   );
 
   return (
-    <div className="min-h-screen bg-[#080808] pb-24">
-      {/* Product JSON-LD Schema */}
+    <div className="min-h-screen bg-white pb-20">
       <ProductJsonLd product={product} />
 
-      {/* Main Container */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5">
         <Breadcrumb
           items={[
             { label: "Shop", href: "/products" },
@@ -86,16 +82,14 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           ]}
         />
 
-        {/* Product Details Section */}
-        <div className="mt-6">
+        <div className="mt-4">
           <ProductDetailView product={product} />
         </div>
 
-        {/* Related Products / You May Also Like */}
         {relatedProducts.length > 0 && (
-          <div className="mt-28 pt-16 border-t border-[#1c1c1c]">
+          <div className="mt-20 pt-12 border-t border-gray-200">
             <SectionHeading
-              subtitle="Curated Recommendations"
+              subtitle="Recommendations"
               title="You May Also Like"
               description="Complementary silhouettes designed to pair effortlessly with this piece."
               viewAllHref={`/categories/${product.categorySlug}`}

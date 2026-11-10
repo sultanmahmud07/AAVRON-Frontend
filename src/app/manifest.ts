@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Luxury fashion and premium menswear atelier.",
     start_url: "/",
     display: "standalone",
-    background_color: "#080808",
-    theme_color: "#080808",
+    background_color: "#ffffff",
+    theme_color: "#3b0305",
     icons: [
       {
         src: "/images/logo/arvyno-logo.png",

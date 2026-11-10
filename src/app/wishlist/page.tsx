@@ -15,29 +15,29 @@ export default function WishlistPage() {
 
   if (!isLoaded) {
     return (
-      <div className="min-h-screen bg-[#080808] flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-[#c9a227] border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-[70vh] bg-white flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-[#3b0305] border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#080808] pb-24">
-      {/* Header */}
-      <div className="bg-[#0e0e0e] border-b border-[#1c1c1c] py-8 sm:py-12">
+    <div className="min-h-screen bg-white pb-20">
+      <div className="bg-[#fafafa] border-b border-gray-200 py-8 sm:py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Breadcrumb items={[{ label: "Wishlist" }]} />
           <div className="mt-3 flex items-center justify-between">
             <div>
-              <h1 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight text-[#f8f8f6]">
-                Saved Wardrobe Pieces
+              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-neutral-900">
+                Saved Items
               </h1>
-              <p className="text-xs sm:text-sm text-[#888888] mt-1">
-                Your private curation of favorite ARVYNO silhouettes.
+              <p className="text-xs sm:text-sm text-neutral-600 mt-1">
+                Your personal list of favorite ARVYNO pieces.
               </p>
             </div>
-            <span className="text-xs text-[#c9a227] font-semibold tracking-wider uppercase hidden sm:block">
-              {savedProducts.length} Saved {savedProducts.length === 1 ? "Item" : "Items"}
+            <span className="text-xs text-[#3b0305] font-bold tracking-wider uppercase hidden sm:block">
+              {savedProducts.length} Saved{" "}
+              {savedProducts.length === 1 ? "Item" : "Items"}
             </span>
           </div>
         </div>
@@ -45,29 +45,28 @@ export default function WishlistPage() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10">
         {savedProducts.length === 0 ? (
-          <div className="max-w-md mx-auto my-16 text-center py-16 px-6 glass-card rounded-3xl border border-[#222222] space-y-5">
-            <div className="w-20 h-20 rounded-full bg-[#161616] border border-[#2d2d2d] flex items-center justify-center mx-auto text-[#666666]">
-              <Heart className="w-10 h-10" />
+          <div className="max-w-md mx-auto my-12 text-center py-14 px-6 bg-neutral-50 rounded-xl border border-gray-200 space-y-4">
+            <div className="w-16 h-16 rounded-full bg-white border border-gray-200 flex items-center justify-center mx-auto text-[#3b0305]">
+              <Heart className="w-8 h-8" />
             </div>
             <div className="space-y-1.5">
-              <h2 className="font-serif text-xl font-bold text-[#f8f8f6]">
+              <h2 className="text-xl font-bold text-neutral-900">
                 Save the pieces you love.
               </h2>
-              <p className="text-xs text-[#888888]">
-                Click the heart icon on any design to save it to your personal
-                wishlist.
+              <p className="text-xs text-neutral-500">
+                Click the heart icon on any product to save it to your wishlist.
               </p>
             </div>
             <Link
               href="/products"
-              className="inline-flex items-center gap-2 px-8 py-3.5 bg-[#c9a227] hover:bg-[#e5c76b] text-black font-bold text-xs uppercase tracking-widest rounded-xl transition-all shadow-lg"
+              className="inline-flex items-center gap-2 px-7 py-3 bg-[#3b0305] hover:bg-[#52080b] text-white font-bold text-xs uppercase tracking-wider rounded transition-colors"
             >
               <span>Discover Collection</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
             {savedProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}

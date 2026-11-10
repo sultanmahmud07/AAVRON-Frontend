@@ -11,7 +11,7 @@ import * as fbq from "@/lib/fpixel";
 import { gtmEcommerceEvent } from "@/lib/gtm";
 import {
   Heart,
-  ShoppingBag,
+  ShoppingCart,
   Zap,
   Check,
   Truck,
@@ -31,7 +31,6 @@ import {
   Layers,
   PhoneCall,
 } from "lucide-react";
-import { ScrollReveal } from "@/components/common/scroll-reveal";
 
 interface ProductDetailViewProps {
   product: Product;
@@ -54,25 +53,16 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
   const [quantity, setQuantity] = useState(1);
   const [isAdded, setIsAdded] = useState(false);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
-
-  // Active Bottom Tab
   const [activeTab, setActiveTab] = useState<TabType>("specs");
 
-  // Hover Zoom State
   const [isHovered, setIsHovered] = useState(false);
   const [zoomPos, setZoomPos] = useState({ x: 50, y: 50 });
   const imageContainerRef = useRef<HTMLDivElement>(null);
 
-  // Fullscreen Lightbox Modal State
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [lightboxZoomLevel, setLightboxZoomLevel] = useState(1);
 
-  // Accordion state for side quick view
-  const [openAccordions, setOpenAccordions] = useState<{
-    details: boolean;
-    fabric: boolean;
-    shipping: boolean;
-  }>({
+  const [openAccordions, setOpenAccordions] = useState({
     details: true,
     fabric: false,
     shipping: false,
@@ -94,7 +84,10 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
     product.category.toLowerCase().includes("baggy") ||
     product.category.toLowerCase().includes("buggy");
 
-  // Handle Mouse Move for Hover Zoom Lens
+  const isHoodieProduct =
+    product.categorySlug === "hoodies" ||
+    product.category.toLowerCase().includes("hoodie");
+
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!imageContainerRef.current) return;
     const rect = imageContainerRef.current.getBoundingClientRect();
@@ -103,7 +96,6 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
     setZoomPos({ x, y });
   };
 
-  // Keyboard navigation for Lightbox
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       if (!isLightboxOpen) return;
@@ -113,7 +105,9 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
       } else if (e.key === "ArrowRight") {
         setActiveImageIndex((prev) => (prev + 1) % product.images.length);
       } else if (e.key === "ArrowLeft") {
-        setActiveImageIndex((prev) => (prev - 1 + product.images.length) % product.images.length);
+        setActiveImageIndex(
+          (prev) => (prev - 1 + product.images.length) % product.images.length
+        );
       }
     },
     [isLightboxOpen, product.images.length]
@@ -124,7 +118,6 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleKeyDown]);
 
-  // Track Meta Pixel ViewContent & GA4 view_item events
   useEffect(() => {
     if (product) {
       fbq.event("ViewContent", {
@@ -150,53 +143,55 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
     }
   }, [product]);
 
-  const handleAddToCart = () => {
-    addItem({
-      productId: product.id,
-      slug: product.slug,
-      name: product.name,
-      price: product.price,
-      image: product.images[activeImageIndex] || product.images[0],
-      size: selectedSize,
-      color: selectedColor,
-      quantity: quantity,
-      maxStock: product.stock,
-    });
+  const handleAddToCart = (openDrawer = true) => {
+    addItem(
+      {
+        productId: product.id,
+        slug: product.slug,
+        name: product.name,
+        price: product.price,
+        image: product.images[activeImageIndex] || product.images[0],
+        size: selectedSize,
+        color: selectedColor,
+        quantity: quantity,
+        maxStock: product.stock,
+      },
+      { openDrawer }
+    );
 
-    setIsAdded(true);
-    setTimeout(() => setIsAdded(false), 2000);
+    if (openDrawer) {
+      setIsAdded(true);
+      setTimeout(() => setIsAdded(false), 2000);
+    }
   };
 
   const handleBuyNow = () => {
-    handleAddToCart();
+    handleAddToCart(false);
     router.push("/checkout");
   };
 
   const currentImage = product.images[activeImageIndex] || product.images[0];
 
   return (
-    <div className="space-y-16 lg:space-y-24">
-
-      {/* 1. TOP BUY BOX & IMAGE GALLERY (Sticky Gallery on Left) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
-
-        {/* Left Media Gallery (Sticky on Desktop) */}
-        <div className="lg:col-span-7 lg:sticky lg:top-28 space-y-4">
-
-          <div className="flex flex-col-reverse sm:flex-row gap-4">
-
-            {/* Thumbnail Selector Strip (Vertical on Desktop, Horizontal on Mobile) */}
+    <div className="space-y-14 lg:space-y-20">
+      {/* 1. TOP BUY BOX & IMAGE GALLERY */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+        {/* Left Media Gallery */}
+        <div className="lg:col-span-7 lg:sticky lg:top-32 space-y-4">
+          <div className="flex flex-col-reverse sm:flex-row gap-3.5">
             {product.images.length > 1 && (
-              <div className="flex sm:flex-col gap-3 overflow-x-auto sm:overflow-y-auto max-h-[580px] pb-2 sm:pb-0 flex-shrink-0">
+              <div className="flex sm:flex-col gap-2.5 overflow-x-auto sm:overflow-y-auto max-h-[560px] pb-2 sm:pb-0 flex-shrink-0">
                 {product.images.map((img, idx) => (
                   <button
                     key={idx}
+                    type="button"
                     onClick={() => setActiveImageIndex(idx)}
                     aria-label={`View image angle ${idx + 1}`}
-                    className={`relative w-16 h-20 sm:w-20 sm:h-24 rounded-xl overflow-hidden bg-[#141414] border transition-all cursor-pointer flex-shrink-0 ${activeImageIndex === idx
-                        ? "border-[#c9a227] ring-2 ring-[#c9a227]/40 scale-105 shadow-lg"
-                        : "border-[#282828] opacity-60 hover:opacity-100 hover:border-[#444444]"
-                      }`}
+                    className={`relative w-16 h-20 sm:w-20 sm:h-24 rounded-md overflow-hidden bg-neutral-100 border transition-all cursor-pointer flex-shrink-0 ${
+                      activeImageIndex === idx
+                        ? "border-[#3b0305] ring-2 ring-[#3b0305]/30"
+                        : "border-gray-200 opacity-75 hover:opacity-100 hover:border-gray-400"
+                    }`}
                   >
                     <Image
                       src={img}
@@ -210,16 +205,14 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
               </div>
             )}
 
-            {/* Main High-Res Image with Interactive Hover Zoom & Click for Fullscreen Lightbox */}
             <div
               ref={imageContainerRef}
               onMouseEnter={() => setIsHovered(true)}
               onMouseLeave={() => setIsHovered(false)}
               onMouseMove={handleMouseMove}
               onClick={() => setIsLightboxOpen(true)}
-              className="relative aspect-[4/5] sm:aspect-square lg:aspect-[4/5] w-full rounded-2xl overflow-hidden bg-[#141414] border border-[#242424] shadow-2xl cursor-zoom-in group select-none flex-1"
+              className="relative aspect-[4/5] sm:aspect-square lg:aspect-[4/5] w-full rounded-md overflow-hidden bg-[#f5f5f5] border border-gray-200 shadow-xs cursor-zoom-in group select-none flex-1"
             >
-              {/* Product Image with Smooth Lens Coordinates Scaling */}
               <Image
                 src={currentImage}
                 alt={product.name}
@@ -228,177 +221,183 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                 sizes="(max-width: 1024px) 100vw, 55vw"
                 className="object-cover object-center transition-transform duration-200 ease-out"
                 style={{
-                  transformOrigin: isHovered ? `${zoomPos.x}% ${zoomPos.y}%` : "center center",
-                  transform: isHovered ? "scale(2.2)" : "scale(1)",
+                  transformOrigin: isHovered
+                    ? `${zoomPos.x}% ${zoomPos.y}%`
+                    : "center center",
+                  transform: isHovered ? "scale(2.1)" : "scale(1)",
                 }}
               />
 
-              {/* Badges Overlay */}
-              <div className="absolute top-4 left-4 flex flex-col gap-2 z-10 pointer-events-none">
+              <div className="absolute top-3.5 left-3.5 flex flex-col gap-1.5 z-10 pointer-events-none">
                 {product.isNew && (
-                  <span className="bg-[#c9a227] text-black text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded shadow-lg">
+                  <span className="bg-[#3b0305] text-white text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded shadow-xs">
                     NEW ARRIVAL
                   </span>
                 )}
                 {discountPercent && (
-                  <span className="bg-[#991b1b] text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded shadow-lg">
+                  <span className="bg-[#e11d2e] text-white text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded shadow-xs">
                     SAVE {discountPercent}%
                   </span>
                 )}
               </div>
 
-              {/* Top Right Action Tools (Wishlist & Fullscreen Lightbox Hint) */}
-              <div className="absolute top-4 right-4 flex items-center gap-2 z-10">
+              <div className="absolute top-3.5 right-3.5 flex items-center gap-2 z-10">
                 <button
+                  type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     setIsLightboxOpen(true);
                   }}
                   aria-label="View Fullscreen"
-                  className="p-2.5 rounded-full bg-black/60 hover:bg-[#c9a227] text-[#f8f8f6] hover:text-black border border-white/15 backdrop-blur-md transition-all shadow-lg cursor-pointer"
+                  className="p-2 rounded-full bg-white/90 hover:bg-[#3b0305] text-neutral-800 hover:text-white border border-gray-200 transition-colors shadow-xs cursor-pointer"
                 >
                   <Maximize2 className="w-4 h-4" />
                 </button>
 
                 <button
+                  type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     toggleWishlist(product.id);
                   }}
                   aria-label={inWishlist ? "Remove from wishlist" : "Add to wishlist"}
-                  className={`p-2.5 rounded-full backdrop-blur-md transition-all cursor-pointer ${inWishlist
-                      ? "bg-[#c9a227] text-black scale-105 shadow-lg"
-                      : "bg-black/60 text-[#f8f8f6] hover:bg-black/90 border border-white/15"
-                    }`}
+                  className={`p-2 rounded-full transition-colors shadow-xs cursor-pointer border ${
+                    inWishlist
+                      ? "bg-[#3b0305] text-white border-[#3b0305]"
+                      : "bg-white/90 text-neutral-800 hover:text-[#3b0305] border-gray-200"
+                  }`}
                 >
-                  <Heart className={`w-4 h-4 ${inWishlist ? "fill-black" : ""}`} />
+                  <Heart className={`w-4 h-4 ${inWishlist ? "fill-white" : ""}`} />
                 </button>
               </div>
 
-              {/* Floating Hover Zoom Pill Helper */}
-              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-black/75 border border-white/15 text-[11px] font-semibold text-[#e5c76b] tracking-wider uppercase backdrop-blur-md opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none shadow-xl flex items-center gap-1.5">
-                <ZoomIn className="w-3.5 h-3.5 text-[#c9a227]" />
+              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-black/70 text-[11px] font-medium text-white tracking-wider uppercase opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none flex items-center gap-1.5">
+                <ZoomIn className="w-3.5 h-3.5" />
                 <span>Hover to Zoom • Click for Fullscreen</span>
               </div>
             </div>
-
           </div>
 
-          {/* Left Column Craft Highlights Box (Fills Space Gracefully on Desktop) */}
-          <div className="hidden lg:grid grid-cols-3 gap-3 pt-3">
-            <div className="p-3.5 rounded-xl bg-[#111111] border border-[#222222] text-center space-y-1">
-              <Award className="w-4 h-4 text-[#c9a227] mx-auto" />
-              <p className="font-serif text-xs font-bold text-[#f8f8f6]">
-                {product.category === "T-Shirts" ? "260 GSM" : "100% Giza"}
+          {/* Craft Highlights */}
+          <div className="hidden lg:grid grid-cols-3 gap-3 pt-2">
+            <div className="p-3.5 rounded-md bg-neutral-50 border border-gray-200 text-center space-y-1">
+              <Award className="w-4 h-4 text-[#3b0305] mx-auto" />
+              <p className="text-xs font-bold text-neutral-900">
+                {isBaggyProduct ? "Interlock Knit" : isHoodieProduct ? "350+ GSM" : "220+ GSM"}
               </p>
-              <p className="text-[10px] text-[#777777] uppercase tracking-wider">
-                {product.category === "T-Shirts" ? "Heavy Organic Cotton" : "Egyptian Poplin"}
+              <p className="text-[10px] text-neutral-500 uppercase tracking-wider">
+                {isBaggyProduct
+                  ? "Breathable Fabric"
+                  : isHoodieProduct
+                    ? "Cotton Fleece"
+                    : "100% Soft Cotton"}
               </p>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-[#111111] border border-[#222222] text-center space-y-1">
-              <Layers className="w-4 h-4 text-[#c9a227] mx-auto" />
-              <p className="font-serif text-xs font-bold text-[#f8f8f6]">Twin-Needle</p>
-              <p className="text-[10px] text-[#777777] uppercase tracking-wider">Zero-Sag Collar</p>
+            <div className="p-3.5 rounded-md bg-neutral-50 border border-gray-200 text-center space-y-1">
+              <Layers className="w-4 h-4 text-[#3b0305] mx-auto" />
+              <p className="text-xs font-bold text-neutral-900">Export Quality</p>
+              <p className="text-[10px] text-neutral-500 uppercase tracking-wider">
+                100% QC Checked
+              </p>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-[#111111] border border-[#222222] text-center space-y-1">
-              <Truck className="w-4 h-4 text-[#c9a227] mx-auto" />
-              <p className="font-serif text-xs font-bold text-[#f8f8f6]">Nationwide</p>
-              <p className="text-[10px] text-[#777777] uppercase tracking-wider">Cash on Delivery</p>
+            <div className="p-3.5 rounded-md bg-neutral-50 border border-gray-200 text-center space-y-1">
+              <Truck className="w-4 h-4 text-[#3b0305] mx-auto" />
+              <p className="text-xs font-bold text-neutral-900">Nationwide</p>
+              <p className="text-[10px] text-neutral-500 uppercase tracking-wider">
+                Cash on Delivery
+              </p>
             </div>
           </div>
-
         </div>
 
-        {/* Right Product Buy Information */}
-        <div className="lg:col-span-5 space-y-5 sm:space-y-6">
-
+        {/* Right Product Buy Box */}
+        <div className="lg:col-span-5 space-y-5">
           <div>
-            {/* Category & Stock */}
-            <div className="flex items-center justify-between text-xs text-[#888888] uppercase tracking-widest pb-1">
-              <span className="text-[#c9a227] font-semibold">{product.category}</span>
+            <div className="flex items-center justify-between text-xs uppercase tracking-wider pb-1">
+              <span className="text-[#3b0305] font-bold">{product.category}</span>
               <span
-                className={`flex items-center gap-1.5 font-medium ${product.stock > 0 ? "text-[#4ade80]" : "text-[#f87171]"
-                  }`}
+                className={`flex items-center gap-1.5 font-semibold ${
+                  product.stock > 0 ? "text-green-700" : "text-red-600"
+                }`}
               >
                 <span
-                  className={`w-2 h-2 rounded-full ${product.stock > 0 ? "bg-[#4ade80]" : "bg-[#f87171]"
-                    }`}
+                  className={`w-2 h-2 rounded-full ${
+                    product.stock > 0 ? "bg-green-600" : "bg-red-600"
+                  }`}
                 />
-                {product.stock > 0 ? "In Stock (Ready to Ship)" : "Sold Out"}
+                {product.stock > 0 ? "In Stock" : "Sold Out"}
               </span>
             </div>
 
-            {/* Product Title */}
-            <h1 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#f8f8f6] mt-1 leading-snug">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900 mt-1 leading-snug">
               {product.name}
             </h1>
 
-            {/* Subtitle */}
             {product.subtitle && (
-              <p className="text-xs sm:text-sm text-[#e5c76b] font-medium tracking-wide mt-1.5">
+              <p className="text-xs sm:text-sm text-[#3b0305] font-medium mt-1">
                 {product.subtitle}
               </p>
             )}
 
-            {/* Reviews Rating */}
-            <div className="flex items-center gap-3 mt-3 pt-3 border-t border-[#1f1f1f]">
-              <div className="flex items-center text-[#c9a227]">
+            <div className="flex items-center gap-2.5 mt-3 pt-3 border-t border-gray-200">
+              <div className="flex items-center text-amber-500">
                 {[...Array(5)].map((_, i) => (
-                  <Star key={i} className="w-3.5 h-3.5 fill-[#c9a227] text-[#c9a227]" />
+                  <Star key={i} className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
                 ))}
               </div>
-              <span className="text-xs font-semibold text-[#f8f8f6]">
+              <span className="text-xs font-bold text-neutral-900">
                 {product.rating} / 5.0
               </span>
-              <span className="text-xs text-[#777777]">
-                ({product.reviewCount} Verified Customer Reviews)
+              <span className="text-xs text-neutral-500">
+                ({product.reviewCount} Verified Reviews)
               </span>
             </div>
 
-            {/* Price */}
             <div className="mt-3.5 flex items-baseline gap-3">
-              <span className="font-serif text-2xl sm:text-3xl font-bold text-[#e5c76b]">
+              <span className="text-2xl sm:text-3xl font-extrabold text-neutral-900">
                 {formatPrice(product.price)}
               </span>
               {product.compareAtPrice && (
-                <span className="text-sm sm:text-base text-[#777777] line-through">
+                <span className="text-sm sm:text-base text-neutral-400 line-through">
                   {formatPrice(product.compareAtPrice)}
                 </span>
               )}
               {discountPercent && (
-                <span className="text-xs font-bold text-[#4ade80] bg-[#4ade80]/10 px-2 py-0.5 rounded">
+                <span className="text-xs font-bold text-green-700 bg-green-50 border border-green-200 px-2 py-0.5 rounded">
                   Save {discountPercent}%
                 </span>
               )}
             </div>
           </div>
 
-          {/* Short Editorial Description */}
-          <p className="text-xs sm:text-sm text-[#a0a0a0] leading-relaxed font-light">
+          <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed whitespace-pre-line">
             {product.description}
           </p>
 
           {/* Color Swatch Selection */}
-          <div className="space-y-2 pt-2 border-t border-[#1f1f1f]">
-            <div className="flex justify-between items-center text-xs">
-              <span className="text-[#888888] font-medium uppercase tracking-wider">
-                Color: <span className="text-[#f8f8f6] font-bold">{selectedColor}</span>
+          <div className="space-y-2 pt-3 border-t border-gray-200">
+            <div className="text-xs">
+              <span className="text-neutral-500 font-semibold uppercase tracking-wider">
+                Color:{" "}
+                <span className="text-neutral-900 font-bold">{selectedColor}</span>
               </span>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               {product.colors.map((c) => (
                 <button
                   key={c.name}
+                  type="button"
                   onClick={() => setSelectedColor(c.name)}
-                  className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl border text-xs font-medium transition-all cursor-pointer ${selectedColor === c.name
-                      ? "bg-[#1f1f1f] text-[#f8f8f6] border-[#c9a227] ring-1 ring-[#c9a227]"
-                      : "bg-[#121212] text-[#888888] border-[#292929] hover:border-[#444444]"
-                    }`}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded border text-xs font-medium transition-all cursor-pointer ${
+                    selectedColor === c.name
+                      ? "bg-[#3b0305]/5 text-[#3b0305] border-[#3b0305] ring-1 ring-[#3b0305] font-semibold"
+                      : "bg-white text-neutral-700 border-gray-300 hover:border-gray-500"
+                  }`}
                 >
                   <span
-                    className="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full border border-black/40"
+                    className="w-3.5 h-3.5 rounded-full border border-gray-300"
                     style={{ backgroundColor: c.hex }}
                   />
                   <span>{c.name}</span>
@@ -407,31 +406,34 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
             </div>
           </div>
 
-          {/* Size Selection (Compact on Mobile) */}
-          <div className="space-y-2 pt-2 border-t border-[#1f1f1f]">
-            <div className="flex justify-between items-center text-[11px] sm:text-xs">
-              <span className="text-[#888888] font-medium uppercase tracking-wider">
-                Select Size: <span className="text-[#f8f8f6] font-bold">{selectedSize}</span>
+          {/* Size Selection */}
+          <div className="space-y-2 pt-3 border-t border-gray-200">
+            <div className="flex justify-between items-center text-xs">
+              <span className="text-neutral-500 font-semibold uppercase tracking-wider">
+                Select Size:{" "}
+                <span className="text-neutral-900 font-bold">{selectedSize}</span>
               </span>
               <button
+                type="button"
                 onClick={() => setSizeGuideOpen(true)}
-                className="flex items-center gap-1 text-[#e5c76b] hover:text-[#ffffff] transition-colors cursor-pointer text-[11px] sm:text-xs"
+                className="flex items-center gap-1 text-[#3b0305] hover:underline font-semibold cursor-pointer"
               >
-                <Ruler className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                <Ruler className="w-3.5 h-3.5" />
                 <span>Size Guide</span>
               </button>
             </div>
 
-            {/* Sized buttons — Refined & smaller on mobile screens */}
-            <div className="grid grid-cols-5 gap-1.5 sm:gap-2.5">
+            <div className="grid grid-cols-5 gap-2">
               {product.sizes.map((size) => (
                 <button
                   key={size}
+                  type="button"
                   onClick={() => setSelectedSize(size)}
-                  className={`py-1.5 sm:py-3 rounded-lg sm:rounded-xl border text-[11px] sm:text-xs font-bold transition-all cursor-pointer ${selectedSize === size
-                      ? "bg-gradient-to-r from-[#c9a227] to-[#e5c76b] text-black border-[#c9a227] shadow-lg shadow-[#c9a227]/15"
-                      : "bg-[#141414] text-[#cccccc] border-[#282828] hover:border-[#444444]"
-                    }`}
+                  className={`py-2.5 rounded border text-xs font-bold transition-all cursor-pointer ${
+                    selectedSize === size
+                      ? "bg-[#3b0305] text-white border-[#3b0305]"
+                      : "bg-white text-neutral-800 border-gray-300 hover:border-[#3b0305] hover:text-[#3b0305]"
+                  }`}
                 >
                   {size}
                 </button>
@@ -439,101 +441,108 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
             </div>
           </div>
 
-          {/* Quantity and Action Buttons — Sized smaller & compact on mobile */}
-          <div className="space-y-2 sm:space-y-3 pt-2.5 sm:pt-3 border-t border-[#1f1f1f]">
-            <div className="flex items-center gap-2 sm:gap-3">
-              {/* Quantity Selector */}
-              <div className="flex items-center border border-[#2d2d2d] rounded-lg sm:rounded-xl bg-[#141414] px-1 sm:px-2 py-1 sm:py-2">
+          {/* Quantity & Action Buttons */}
+          <div className="space-y-2.5 pt-3 border-t border-gray-200">
+            <div className="flex items-center gap-2.5">
+              <div className="flex items-center border border-gray-300 rounded bg-white px-1.5 py-1.5">
                 <button
+                  type="button"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                   disabled={quantity <= 1}
-                  className="w-6 h-6 sm:w-8 sm:h-8 flex items-center justify-center text-[#888888] hover:text-[#ffffff] disabled:opacity-30 cursor-pointer text-xs sm:text-base font-bold"
+                  aria-label="Decrease quantity"
+                  className="w-8 h-8 flex items-center justify-center text-neutral-600 hover:text-[#3b0305] disabled:opacity-30 cursor-pointer text-base font-bold"
                 >
                   -
                 </button>
-                <span className="w-5 sm:w-8 text-center text-xs sm:text-sm font-bold font-mono text-[#f8f8f6]">
+                <span className="w-8 text-center text-sm font-bold font-mono text-neutral-900">
                   {quantity}
                 </span>
                 <button
+                  type="button"
                   onClick={() => setQuantity((q) => Math.min(product.stock, q + 1))}
                   disabled={quantity >= product.stock}
-                  className="w-6 h-6 sm:w-8 sm:h-8 flex items-center justify-center text-[#888888] hover:text-[#ffffff] disabled:opacity-30 cursor-pointer text-xs sm:text-base font-bold"
+                  aria-label="Increase quantity"
+                  className="w-8 h-8 flex items-center justify-center text-neutral-600 hover:text-[#3b0305] disabled:opacity-30 cursor-pointer text-base font-bold"
                 >
                   +
                 </button>
               </div>
 
-              {/* Add to Bag Button (Compact on Mobile) */}
               <button
-                onClick={() => handleAddToCart()}
+                type="button"
+                onClick={() => handleAddToCart(true)}
                 disabled={product.stock <= 0}
-                className="flex-1 py-2 sm:py-3.5 px-3 sm:px-6 bg-[#c9a227] hover:bg-[#e5c76b] active:scale-[0.98] text-black font-bold text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-[0.2em] rounded-lg sm:rounded-xl transition-all flex items-center justify-center gap-1.5 sm:gap-2 shadow-xl shadow-[#c9a227]/15 cursor-pointer"
+                className="flex-1 py-3 px-4 bg-[#3b0305] hover:bg-[#52080b] text-white font-bold text-xs uppercase tracking-wider rounded transition-colors flex items-center justify-center gap-2 shadow-sm cursor-pointer disabled:opacity-40"
               >
                 {isAdded ? (
                   <>
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Added to Bag</span>
+                    <Check className="w-4 h-4" />
+                    <span>Added to Cart</span>
                   </>
                 ) : (
                   <>
-                    <ShoppingBag className="w-3.5 h-3.5" />
-                    <span>Add to Bag — {formatPrice(product.price * quantity)}</span>
+                    <ShoppingCart className="w-4 h-4" />
+                    <span>Add to Cart — {formatPrice(product.price * quantity)}</span>
                   </>
                 )}
               </button>
             </div>
 
-            {/* Buy Now Direct Button (Compact on Mobile) */}
             <button
+              type="button"
               onClick={handleBuyNow}
               disabled={product.stock <= 0}
-              className="w-full py-2 sm:py-3 px-3 sm:px-6 bg-[#181818] hover:bg-[#222222] text-[#f8f8f6] hover:text-[#e5c76b] border border-[#2d2d2d] hover:border-[#c9a227]/40 font-semibold text-[11px] sm:text-xs uppercase tracking-wider rounded-lg sm:rounded-xl transition-all flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer"
+              className="w-full py-3 px-5 bg-white hover:bg-neutral-900 text-neutral-900 hover:text-white border border-neutral-900 font-bold text-xs uppercase tracking-wider rounded transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40"
             >
-              <Zap className="w-3.5 h-3.5 text-[#c9a227]" />
-              <span>Buy Now with Cash on Delivery</span>
+              <Zap className="w-4 h-4 text-[#3b0305] group-hover:text-white" />
+              <span>Buy Now (Cash on Delivery)</span>
             </button>
           </div>
 
-          {/* Value Prop Badges */}
-          <div className="grid grid-cols-2 gap-2 pt-0.5 text-[10px] sm:text-xs text-[#999999]">
-            <div className="flex items-center gap-1.5 sm:gap-2 p-1.5 sm:p-2.5 rounded-lg bg-[#121212] border border-[#202020]">
-              <Truck className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#c9a227] flex-shrink-0" />
+          {/* Value Badges */}
+          <div className="grid grid-cols-2 gap-2.5 text-xs text-neutral-700">
+            <div className="flex items-center gap-2 p-2.5 rounded bg-neutral-50 border border-gray-200">
+              <Truck className="w-4 h-4 text-[#3b0305] flex-shrink-0" />
               <span>Nationwide COD</span>
             </div>
-            <div className="flex items-center gap-1.5 sm:gap-2 p-1.5 sm:p-2.5 rounded-lg bg-[#121212] border border-[#202020]">
-              <RotateCcw className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#c9a227] flex-shrink-0" />
+            <div className="flex items-center gap-2 p-2.5 rounded bg-neutral-50 border border-gray-200">
+              <RotateCcw className="w-4 h-4 text-[#3b0305] flex-shrink-0" />
               <span>7-Day Size Exchange</span>
             </div>
           </div>
 
-          {/* Order Phone Confirmation & Color Selection Notice */}
-          <div className="p-3 sm:p-3.5 bg-gradient-to-r from-[#c9a227]/15 via-[#c9a227]/10 to-transparent border border-[#c9a227]/30 rounded-xl flex items-start gap-2.5 sm:gap-3 text-[11px] sm:text-xs text-[#e5c76b] leading-relaxed shadow-sm">
-            <PhoneCall className="w-4 h-4 text-[#e5c76b] flex-shrink-0 mt-0.5 animate-pulse" />
+          {/* Phone Confirmation Box */}
+          <div className="p-3.5 bg-[#3b0305]/5 border border-[#3b0305]/20 rounded-md flex items-start gap-3 text-xs">
+            <PhoneCall className="w-4 h-4 text-[#3b0305] flex-shrink-0 mt-0.5" />
             <div>
-              <p className="font-bold text-[#f8f8f6] tracking-wide">Order Confirmation & Color Choice</p>
-              <p className="text-[#cccccc] text-[10px] sm:text-[11px] mt-0.5 leading-relaxed">
-                After submitting your order from our website, our representative will call you for final order confirmation — then tell us which color you would like to get.
+              <p className="font-bold text-neutral-900">
+                Order Confirmation &amp; Color Choice
+              </p>
+              <p className="text-neutral-600 text-[11px] mt-0.5 leading-relaxed">
+                After submitting your order, our representative will call you to
+                confirm your order and preferred color.
               </p>
             </div>
           </div>
 
           {/* Quick Accordions */}
-          <div className="space-y-2 pt-2 border-t border-[#1f1f1f]">
-            {/* Details & Specs */}
-            <div className="border border-[#242424] rounded-lg sm:rounded-xl overflow-hidden bg-[#121212]">
+          <div className="space-y-2 pt-2 border-t border-gray-200">
+            <div className="border border-gray-200 rounded-md overflow-hidden bg-white">
               <button
+                type="button"
                 onClick={() => toggleAccordion("details")}
-                className="w-full flex items-center justify-between p-2.5 sm:p-3.5 text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-[#f8f8f6] cursor-pointer"
+                className="w-full flex items-center justify-between p-3 text-xs font-bold uppercase tracking-wider text-neutral-900 cursor-pointer hover:bg-neutral-50"
               >
-                <span>Product Specifications & Details</span>
+                <span>Product Specifications</span>
                 <ChevronDown
-                  className={`w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform duration-200 ${openAccordions.details ? "rotate-180 text-[#c9a227]" : ""
-                    }`}
+                  className={`w-4 h-4 transition-transform duration-200 ${
+                    openAccordions.details ? "rotate-180 text-[#3b0305]" : ""
+                  }`}
                 />
               </button>
               {openAccordions.details && (
-                <div className="p-2.5 sm:p-3.5 pt-0 text-[11px] sm:text-xs text-[#a0a0a0] space-y-1.5 border-t border-[#1f1f1f]">
-                  <ul className="list-disc list-inside space-y-1 pt-1.5">
+                <div className="p-3 pt-0 text-xs text-neutral-600 space-y-1 border-t border-gray-100">
+                  <ul className="list-disc list-inside space-y-1 pt-2">
                     {product.details.map((detail, idx) => (
                       <li key={idx}>{detail}</li>
                     ))}
@@ -542,21 +551,22 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
               )}
             </div>
 
-            {/* Fabric & Care */}
-            <div className="border border-[#242424] rounded-lg sm:rounded-xl overflow-hidden bg-[#121212]">
+            <div className="border border-gray-200 rounded-md overflow-hidden bg-white">
               <button
+                type="button"
                 onClick={() => toggleAccordion("fabric")}
-                className="w-full flex items-center justify-between p-2.5 sm:p-3.5 text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-[#f8f8f6] cursor-pointer"
+                className="w-full flex items-center justify-between p-3 text-xs font-bold uppercase tracking-wider text-neutral-900 cursor-pointer hover:bg-neutral-50"
               >
-                <span>Fabric & Garment Care</span>
+                <span>Fabric &amp; Care</span>
                 <ChevronDown
-                  className={`w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform duration-200 ${openAccordions.fabric ? "rotate-180 text-[#c9a227]" : ""
-                    }`}
+                  className={`w-4 h-4 transition-transform duration-200 ${
+                    openAccordions.fabric ? "rotate-180 text-[#3b0305]" : ""
+                  }`}
                 />
               </button>
               {openAccordions.fabric && (
-                <div className="p-2.5 sm:p-3.5 pt-0 text-[11px] sm:text-xs text-[#a0a0a0] space-y-1.5 border-t border-[#1f1f1f]">
-                  <ul className="list-disc list-inside space-y-1 pt-1.5">
+                <div className="p-3 pt-0 text-xs text-neutral-600 space-y-1 border-t border-gray-100">
+                  <ul className="list-disc list-inside space-y-1 pt-2">
                     {product.fabricCare.map((care, idx) => (
                       <li key={idx}>{care}</li>
                     ))}
@@ -565,507 +575,403 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
               )}
             </div>
 
-            {/* Shipping Info */}
-            <div className="border border-[#242424] rounded-lg sm:rounded-xl overflow-hidden bg-[#121212]">
+            <div className="border border-gray-200 rounded-md overflow-hidden bg-white">
               <button
+                type="button"
                 onClick={() => toggleAccordion("shipping")}
-                className="w-full flex items-center justify-between p-2.5 sm:p-3.5 text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-[#f8f8f6] cursor-pointer"
+                className="w-full flex items-center justify-between p-3 text-xs font-bold uppercase tracking-wider text-neutral-900 cursor-pointer hover:bg-neutral-50"
               >
-                <span>Shipping, Delivery & Returns</span>
+                <span>Shipping &amp; Returns</span>
                 <ChevronDown
-                  className={`w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform duration-200 ${openAccordions.shipping ? "rotate-180 text-[#c9a227]" : ""
-                    }`}
+                  className={`w-4 h-4 transition-transform duration-200 ${
+                    openAccordions.shipping ? "rotate-180 text-[#3b0305]" : ""
+                  }`}
                 />
               </button>
               {openAccordions.shipping && (
-                <div className="p-2.5 sm:p-3.5 pt-0 text-[11px] sm:text-xs text-[#a0a0a0] space-y-1.5 border-t border-[#1f1f1f]">
-                  <div className="pt-1.5 space-y-0.5">
-                    <p className="text-[#f8f8f6] font-medium">Inside Dhaka Delivery:</p>
-                    <p>৳80 standard delivery within 24 – 48 Hours.</p>
-                  </div>
-                  <div className="space-y-0.5">
-                    <p className="text-[#f8f8f6] font-medium">Outside Dhaka Delivery:</p>
-                    <p>৳150 delivery across all Bangladesh districts within 3 – 5 business days.</p>
-                  </div>
-                  <div className="space-y-0.5">
-                    <p className="text-[#e5c76b] font-medium">Free Shipping Privilege:</p>
-                    <p>All orders over ৳3,000 qualify for free express nationwide delivery.</p>
-                  </div>
+                <div className="p-3 pt-2 text-xs text-neutral-600 space-y-1.5 border-t border-gray-100">
+                  <p>
+                    <strong className="text-neutral-900">Inside Dhaka:</strong> ৳80
+                    within 24 – 48 Hours.
+                  </p>
+                  <p>
+                    <strong className="text-neutral-900">Outside Dhaka:</strong> ৳150
+                    within 3 – 5 business days across Bangladesh.
+                  </p>
+                  <p className="text-[#3b0305] font-semibold">
+                    Free delivery on all orders over ৳3,000.
+                  </p>
                 </div>
               )}
             </div>
           </div>
-
         </div>
       </div>
 
-      {/* 2. RICH BOTTOM PRODUCT DETAIL SECTIONS (Fills Page Space with Complete Product Information) */}
-      <ScrollReveal direction="up" duration={700}>
-        <div className="border-t border-[#202020] pt-8 sm:pt-12 space-y-6 sm:space-y-8">
-
-          {/* Interactive Editorial Tab Navigation (Sleek, Compact, & Fully Visible on Mobile) */}
-          <div className="w-full overflow-x-auto no-scrollbar pb-1">
-            <div className="flex items-center gap-1 sm:gap-2 p-1 sm:p-1.5 bg-[#101010] border border-[#222222] rounded-xl sm:rounded-2xl max-w-fit mx-auto">
-              <button
-                onClick={() => setActiveTab("specs")}
-                className={`px-2.5 sm:px-5 py-1.5 sm:py-2.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold uppercase tracking-wider transition-all flex-shrink-0 cursor-pointer whitespace-nowrap ${activeTab === "specs"
-                    ? "bg-[#c9a227] text-black shadow-md shadow-[#c9a227]/25"
-                    : "text-[#888888] hover:text-[#f8f8f6] hover:bg-[#181818]"
-                  }`}
-              >
-                <span className="sm:hidden">Specs</span>
-                <span className="hidden sm:inline">Atelier Specifications</span>
-              </button>
-
-              <button
-                onClick={() => setActiveTab("size-guide")}
-                className={`px-2.5 sm:px-5 py-1.5 sm:py-2.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold uppercase tracking-wider transition-all flex-shrink-0 cursor-pointer whitespace-nowrap ${activeTab === "size-guide"
-                    ? "bg-[#c9a227] text-black shadow-md shadow-[#c9a227]/25"
-                    : "text-[#888888] hover:text-[#f8f8f6] hover:bg-[#181818]"
-                  }`}
-              >
-                <span className="sm:hidden">Measurements</span>
-                <span className="hidden sm:inline">Size & Measurements</span>
-              </button>
-
-              <button
-                onClick={() => setActiveTab("fabric-care")}
-                className={`px-2.5 sm:px-5 py-1.5 sm:py-2.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold uppercase tracking-wider transition-all flex-shrink-0 cursor-pointer whitespace-nowrap ${activeTab === "fabric-care"
-                    ? "bg-[#c9a227] text-black shadow-md shadow-[#c9a227]/25"
-                    : "text-[#888888] hover:text-[#f8f8f6] hover:bg-[#181818]"
-                  }`}
-              >
-                <span className="sm:hidden">Care</span>
-                <span className="hidden sm:inline">Fabric & Care</span>
-              </button>
-
-              <button
-                onClick={() => setActiveTab("reviews")}
-                className={`px-2.5 sm:px-5 py-1.5 sm:py-2.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold uppercase tracking-wider transition-all flex-shrink-0 cursor-pointer whitespace-nowrap ${activeTab === "reviews"
-                    ? "bg-[#c9a227] text-black shadow-md shadow-[#c9a227]/25"
-                    : "text-[#888888] hover:text-[#f8f8f6] hover:bg-[#181818]"
-                  }`}
-              >
-                Reviews ({product.reviewCount})
-              </button>
-
-              <button
-                onClick={() => setActiveTab("shipping")}
-                className={`px-2.5 sm:px-5 py-1.5 sm:py-2.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold uppercase tracking-wider transition-all flex-shrink-0 cursor-pointer whitespace-nowrap ${activeTab === "shipping"
-                    ? "bg-[#c9a227] text-black shadow-md shadow-[#c9a227]/25"
-                    : "text-[#888888] hover:text-[#f8f8f6] hover:bg-[#181818]"
-                  }`}
-              >
-                <span className="sm:hidden">Shipping</span>
-                <span className="hidden sm:inline">Shipping & Policy</span>
-              </button>
-            </div>
+      {/* 2. BOTTOM PRODUCT TABS */}
+      <div className="border-t border-gray-200 pt-10 space-y-6">
+        <div className="w-full overflow-x-auto no-scrollbar pb-1">
+          <div className="flex items-center gap-1.5 p-1 bg-neutral-100 border border-gray-200 rounded-md max-w-fit mx-auto">
+            <button
+              type="button"
+              onClick={() => setActiveTab("specs")}
+              className={`px-3 sm:px-5 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
+                activeTab === "specs"
+                  ? "bg-[#3b0305] text-white shadow-xs"
+                  : "text-neutral-600 hover:text-neutral-900"
+              }`}
+            >
+              Specifications
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("size-guide")}
+              className={`px-3 sm:px-5 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
+                activeTab === "size-guide"
+                  ? "bg-[#3b0305] text-white shadow-xs"
+                  : "text-neutral-600 hover:text-neutral-900"
+              }`}
+            >
+              Size Chart
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("fabric-care")}
+              className={`px-3 sm:px-5 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
+                activeTab === "fabric-care"
+                  ? "bg-[#3b0305] text-white shadow-xs"
+                  : "text-neutral-600 hover:text-neutral-900"
+              }`}
+            >
+              Fabric &amp; Care
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("reviews")}
+              className={`px-3 sm:px-5 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
+                activeTab === "reviews"
+                  ? "bg-[#3b0305] text-white shadow-xs"
+                  : "text-neutral-600 hover:text-neutral-900"
+              }`}
+            >
+              Reviews ({product.reviewCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("shipping")}
+              className={`px-3 sm:px-5 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
+                activeTab === "shipping"
+                  ? "bg-[#3b0305] text-white shadow-xs"
+                  : "text-neutral-600 hover:text-neutral-900"
+              }`}
+            >
+              Shipping
+            </button>
           </div>
+        </div>
 
-          {/* Tab Content Display */}
-          <div className="glass-card rounded-xl sm:rounded-3xl p-4 sm:p-10 border border-[#222222]">
+        <div className="bg-white rounded-lg p-5 sm:p-8 border border-gray-200 shadow-xs">
+          {activeTab === "specs" && (
+            <div className="space-y-6 animate-fade-in">
+              <div className="max-w-2xl space-y-1.5">
+                <p className="text-xs font-bold uppercase tracking-widest text-[#3b0305]">
+                  Quality Architecture
+                </p>
+                <h3 className="text-xl sm:text-2xl font-bold text-neutral-900">
+                  Crafted for Durability &amp; Comfort
+                </h3>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                {product.details.map((detail, idx) => (
+                  <div
+                    key={idx}
+                    className="p-4 rounded-md bg-neutral-50 border border-gray-200 space-y-1.5"
+                  >
+                    <div className="flex items-center gap-2 text-[#3b0305]">
+                      <Check className="w-3.5 h-3.5 flex-shrink-0" />
+                      <span className="font-mono text-xs font-bold">
+                        Feature 0{idx + 1}
+                      </span>
+                    </div>
+                    <p className="text-xs text-neutral-700 leading-relaxed">{detail}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
-            {/* Tab 1: Specifications */}
-            {activeTab === "specs" && (
-              <div className="space-y-6 sm:space-y-8 animate-fade-in">
-                <div className="max-w-2xl space-y-1.5 sm:space-y-2">
-                  <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.25em] text-[#c9a227]">
-                    Craftsmanship Architecture
-                  </p>
-                  <h3 className="font-serif text-xl sm:text-3xl font-bold text-[#f8f8f6]">
-                    Engineered For Architectural Structure
+          {activeTab === "size-guide" && (
+            <div className="space-y-6 animate-fade-in">
+              <div className="max-w-2xl space-y-1.5">
+                <p className="text-xs font-bold uppercase tracking-widest text-[#3b0305]">
+                  Fit &amp; Measurements
+                </p>
+                <h3 className="text-xl sm:text-2xl font-bold text-neutral-900">
+                  {isBaggyProduct
+                    ? "ARVYNO Premium Baggy Pant Size Chart"
+                    : "Drop Shoulder & Tops Size Chart"}
+                </h3>
+                <p className="text-xs sm:text-sm text-neutral-600">
+                  All measurements are in inches.
+                </p>
+              </div>
+
+              <div className="overflow-x-auto border border-gray-200 rounded-md">
+                {isBaggyProduct ? (
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-[#3b0305] text-white uppercase tracking-wider font-semibold">
+                      <tr>
+                        <th className="p-3">Size</th>
+                        <th className="p-3">Length (Inch)</th>
+                        <th className="p-3">Waist Range (Inch)</th>
+                        <th className="p-3">Thigh / Hip (Inch)</th>
+                        <th className="p-3">Fit Recommendation</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200 text-neutral-700">
+                      <tr className="hover:bg-neutral-50">
+                        <td className="p-3 font-bold text-neutral-900">M (Medium)</td>
+                        <td className="p-3 font-mono">38</td>
+                        <td className="p-3 font-mono">28 – 30</td>
+                        <td className="p-3 font-mono">26&quot;</td>
+                        <td className="p-3 text-[#3b0305] font-medium">Comfortable Relaxed Fit</td>
+                      </tr>
+                      <tr className="hover:bg-neutral-50">
+                        <td className="p-3 font-bold text-neutral-900">L (Large)</td>
+                        <td className="p-3 font-mono">39</td>
+                        <td className="p-3 font-mono">31 – 32</td>
+                        <td className="p-3 font-mono">27&quot;</td>
+                        <td className="p-3 text-[#3b0305] font-medium">Trendy Streetwear Fit</td>
+                      </tr>
+                      <tr className="hover:bg-neutral-50">
+                        <td className="p-3 font-bold text-neutral-900">XL (Extra Large)</td>
+                        <td className="p-3 font-mono">40</td>
+                        <td className="p-3 font-mono">33 – 34</td>
+                        <td className="p-3 font-mono">28&quot;</td>
+                        <td className="p-3 text-[#3b0305] font-medium">Relaxed Wide-Leg Fit</td>
+                      </tr>
+                      <tr className="hover:bg-neutral-50">
+                        <td className="p-3 font-bold text-neutral-900">2XL / XXL</td>
+                        <td className="p-3 font-mono">41</td>
+                        <td className="p-3 font-mono">35 – 36</td>
+                        <td className="p-3 font-mono">29&quot;</td>
+                        <td className="p-3 text-[#3b0305] font-medium">Generous Baggy Silhouette</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                ) : (
+                  <table className="w-full text-xs text-left">
+                    <thead className="bg-[#3b0305] text-white uppercase tracking-wider font-semibold">
+                      <tr>
+                        <th className="p-3">Size</th>
+                        <th className="p-3">Length (Inch)</th>
+                        <th className="p-3">Chest (Inch)</th>
+                        <th className="p-3">Sleeve (Inch)</th>
+                        <th className="p-3">Fit Recommendation</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200 text-neutral-700">
+                      <tr className="hover:bg-neutral-50">
+                        <td className="p-3 font-bold text-neutral-900">M (Medium)</td>
+                        <td className="p-3 font-mono">27</td>
+                        <td className="p-3 font-mono">42</td>
+                        <td className="p-3 font-mono">8.04&quot;</td>
+                        <td className="p-3 text-[#3b0305] font-medium">Standard / Relaxed Fit</td>
+                      </tr>
+                      <tr className="hover:bg-neutral-50">
+                        <td className="p-3 font-bold text-neutral-900">L (Large)</td>
+                        <td className="p-3 font-mono">28</td>
+                        <td className="p-3 font-mono">44</td>
+                        <td className="p-3 font-mono">9.00&quot;</td>
+                        <td className="p-3 text-[#3b0305] font-medium">Relaxed Streetwear</td>
+                      </tr>
+                      <tr className="hover:bg-neutral-50">
+                        <td className="p-3 font-bold text-neutral-900">XL (Extra Large)</td>
+                        <td className="p-3 font-mono">29</td>
+                        <td className="p-3 font-mono">46</td>
+                        <td className="p-3 font-mono">9.04&quot;</td>
+                        <td className="p-3 text-[#3b0305] font-medium">Drop Shoulder Silhouette</td>
+                      </tr>
+                      <tr className="hover:bg-neutral-50">
+                        <td className="p-3 font-bold text-neutral-900">2XL / XXL</td>
+                        <td className="p-3 font-mono">30</td>
+                        <td className="p-3 font-mono">48</td>
+                        <td className="p-3 font-mono">9.04&quot;</td>
+                        <td className="p-3 text-[#3b0305] font-medium">Generous Oversized Fit</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "fabric-care" && (
+            <div className="space-y-6 animate-fade-in">
+              <div className="max-w-2xl space-y-1.5">
+                <p className="text-xs font-bold uppercase tracking-widest text-[#3b0305]">
+                  Garment Care
+                </p>
+                <h3 className="text-xl sm:text-2xl font-bold text-neutral-900">
+                  How to Care For Your ARVYNO Piece
+                </h3>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {product.fabricCare.map((care, idx) => (
+                  <div
+                    key={idx}
+                    className="p-4 rounded-md bg-neutral-50 border border-gray-200 flex items-start gap-3"
+                  >
+                    <div className="p-2 rounded bg-[#3b0305]/10 text-[#3b0305] flex-shrink-0">
+                      <Sparkles className="w-4 h-4" />
+                    </div>
+                    <p className="text-xs text-neutral-700 leading-relaxed pt-1">{care}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "reviews" && (
+            <div className="space-y-6 animate-fade-in">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-gray-200">
+                <div>
+                  <h3 className="text-3xl font-bold text-neutral-900">
+                    {product.rating}{" "}
+                    <span className="text-neutral-500 text-lg font-normal">/ 5.0</span>
                   </h3>
-                  <p className="text-xs sm:text-sm text-[#a0a0a0] leading-relaxed font-light">
-                    Every seam, cut, and fiber is meticulously calculated in our Dhaka atelier to provide an uncompromised drape and enduring tactile feel.
+                  <p className="text-xs text-neutral-500 mt-1">
+                    Based on {product.reviewCount} verified customer purchases
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-                  {product.details.map((detail, idx) => (
-                    <div
-                      key={idx}
-                      className="p-3 sm:p-4 rounded-xl bg-[#121212] border border-[#242424] space-y-1.5 hover:border-[#c9a227]/40 transition-colors"
-                    >
-                      <div className="flex items-center gap-2 text-[#c9a227]">
-                        <Check className="w-3.5 h-3.5 flex-shrink-0" />
-                        <span className="font-mono text-[11px] sm:text-xs font-bold">Feature 0{idx + 1}</span>
-                      </div>
-                      <p className="text-[11px] sm:text-xs text-[#cccccc] leading-relaxed">{detail}</p>
-                    </div>
+                <div className="flex items-center gap-1 text-amber-500">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} className="w-5 h-5 fill-amber-500 text-amber-500" />
                   ))}
                 </div>
               </div>
-            )}
 
-            {/* Tab 2: Size & Measurements Guide */}
-            {activeTab === "size-guide" && (
-              <div className="space-y-6 sm:space-y-8 animate-fade-in">
-                <div className="max-w-2xl space-y-1.5 sm:space-y-2">
-                  <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-[0.25em] text-[#c9a227]">
-                    Fit & Proportions
-                  </p>
-                  <h3 className="font-serif text-xl sm:text-3xl font-bold text-[#f8f8f6]">
-                    {isBaggyProduct ? "ARVYNO Premium Baggy Pant Size Chart" : "Drop Shoulder T-Shirt & Tops Size Chart"}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-[#a0a0a0] font-light">
-                    {isBaggyProduct
-                      ? "Premium Interlock Fabric, Metal Tips Drawstring, Export Quality Stitching. All dimensions are in inches."
-                      : "100% soft cotton 220+ GSM, Fashionable Unisex Wear. All dimensions are in inches."}
-                  </p>
-                </div>
-
-                {/* Garment Fit Highlights */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="p-3 rounded-xl bg-[#141414] border border-[#222222] text-left">
-                    <span className="text-[10px] uppercase font-bold text-[#c9a227] tracking-wider block">Fitting</span>
-                    <span className="text-xs font-semibold text-[#f8f8f6]">
-                      {isBaggyProduct ? "Comfortable & Trendy Baggy Fit" : "Oversized Silhouette"}
-                    </span>
-                  </div>
-                  <div className="p-3 rounded-xl bg-[#141414] border border-[#222222] text-left">
-                    <span className="text-[10px] uppercase font-bold text-[#c9a227] tracking-wider block">Fabrics</span>
-                    <span className="text-xs font-semibold text-[#f8f8f6]">
-                      {isBaggyProduct ? "Premium Interlock Fabric" : "100% Soft Cotton 220+ GSM"}
-                    </span>
-                  </div>
-                  <div className="p-3 rounded-xl bg-[#141414] border border-[#222222] text-left">
-                    <span className="text-[10px] uppercase font-bold text-[#c9a227] tracking-wider block">
-                      {isBaggyProduct ? "Quality" : "Wear"}
-                    </span>
-                    <span className="text-xs font-semibold text-[#f8f8f6]">
-                      {isBaggyProduct ? "100% QC Checked & Export Stitching" : "Fashionable Unisex Wear"}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Size Table */}
-                <div className="overflow-x-auto -mx-2 sm:mx-0 border border-[#222222] rounded-xl">
-                  {isBaggyProduct ? (
-                    <table className="w-full text-[11px] sm:text-xs text-left">
-                      <thead className="bg-[#181818] text-[#e5c76b] uppercase tracking-wider font-semibold">
-                        <tr>
-                          <th className="p-2.5 sm:p-3.5">Size</th>
-                          <th className="p-2.5 sm:p-3.5">Length (Inch)</th>
-                          <th className="p-2.5 sm:p-3.5">Waist Range (Inch)</th>
-                          <th className="p-2.5 sm:p-3.5">Thigh / Hip (Inch)</th>
-                          <th className="p-2.5 sm:p-3.5">Fit Recommendation</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#222222] text-[#cccccc]">
-                        <tr className="hover:bg-[#161616] transition-colors">
-                          <td className="p-2.5 sm:p-3.5 font-bold text-white">M (Medium)</td>
-                          <td className="p-2.5 sm:p-3.5 font-mono text-[#f8f8f6]">38</td>
-                          <td className="p-2.5 sm:p-3.5 font-mono text-[#f8f8f6]">28 – 30</td>
-                          <td className="p-2.5 sm:p-3.5 font-mono text-[#f8f8f6]">26&quot;</td>
-                          <td className="p-2.5 sm:p-3.5 text-[#e5c76b]">Comfortable Relaxed Fit</td>
-                        </tr>
-                        <tr className="hover:bg-[#161616] transition-colors">
-                          <td className="p-2.5 sm:p-3.5 font-bold text-white">L (Large)</td>
-                          <td className="p-2.5 sm:p-3.5 font-mono text-[#f8f8f6]">39</td>
-                          <td className="p-2.5 sm:p-3.5 font-mono text-[#f8f8f6]">31 – 32</td>
-                          <td className="p-2.5 sm:p-3.5 font-mono text-[#f8f8f6]">27&quot;</td>
-                          <td className="p-2.5 sm:p-3.5 text-[#e5c76b]">Trendy Streetwear Fit</td>
-                        </tr>
-                        <tr className="hover:bg-[#161616] transition-colors">
-                          <td className="p-2.5 sm:p-3.5 font-bold text-white">XL (Extra Large)</td>
-                          <td className="p-2.5 sm:p-3.5 font-mono text-[#f8f8f6]">40</td>
-                          <td className="p-2.5 sm:p-3.5 font-mono text-[#f8f8f6]">33 – 34</td>
-                          <td className="p-2.5 sm:p-3.5 font-mono text-[#f8f8f6]">28&quot;</td>
-                          <td className="p-2.5 sm:p-3.5 text-[#e5c76b]">Relaxed Wide-Leg Fit</td>
-                        </tr>
-                        <tr className="hover:bg-[#161616] transition-colors">
-                          <td className="p-2.5 sm:p-3.5 font-bold text-white">2XL / XXL (Double XL)</td>
-                          <td className="p-2.5 sm:p-3.5 font-mono text-[#f8f8f6]">41</td>
-                          <td className="p-2.5 sm:p-3.5 font-mono text-[#f8f8f6]">35 – 36</td>
-                          <td className="p-2.5 sm:p-3.5 font-mono text-[#f8f8f6]">29&quot;</td>
-                          <td className="p-2.5 sm:p-3.5 text-[#e5c76b]">Generous Baggy Silhouette</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  ) : (
-                    <table className="w-full text-[11px] sm:text-xs text-left">
-                      <thead className="bg-[#181818] text-[#e5c76b] uppercase tracking-wider font-semibold">
-                        <tr>
-                          <th className="p-2.5 sm:p-3.5">Size</th>
-                          <th className="p-2.5 sm:p-3.5">Length (Inch)</th>
-                          <th className="p-2.5 sm:p-3.5">Chest (Inch)</th>
-                          <th className="p-2.5 sm:p-3.5">Sleeve (Inch)</th>
-                          <th className="p-2.5 sm:p-3.5">Fit Recommendation</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#222222] text-[#cccccc]">
-                        <tr className="hover:bg-[#161616] transition-colors">
-                          <td className="p-2.5 sm:p-3.5 font-bold text-white">M (Medium)</td>
-                          <td className="p-2.5 sm:p-3.5 font-mono text-[#f8f8f6]">27</td>
-                          <td className="p-2.5 sm:p-3.5 font-mono text-[#f8f8f6]">42</td>
-                          <td className="p-2.5 sm:p-3.5 font-mono text-[#f8f8f6]">8&quot;04</td>
-                          <td className="p-2.5 sm:p-3.5 text-[#e5c76b]">Standard / Relaxed Fit</td>
-                        </tr>
-                        <tr className="hover:bg-[#161616] transition-colors">
-                          <td className="p-2.5 sm:p-3.5 font-bold text-white">L (Large)</td>
-                          <td className="p-2.5 sm:p-3.5 font-mono text-[#f8f8f6]">28</td>
-                          <td className="p-2.5 sm:p-3.5 font-mono text-[#f8f8f6]">44</td>
-                          <td className="p-2.5 sm:p-3.5 font-mono text-[#f8f8f6]">9&quot;00</td>
-                          <td className="p-2.5 sm:p-3.5 text-[#e5c76b]">Relaxed Streetwear</td>
-                        </tr>
-                        <tr className="hover:bg-[#161616] transition-colors">
-                          <td className="p-2.5 sm:p-3.5 font-bold text-white">XL (Extra Large)</td>
-                          <td className="p-2.5 sm:p-3.5 font-mono text-[#f8f8f6]">26</td>
-                          <td className="p-2.5 sm:p-3.5 font-mono text-[#f8f8f6]">46</td>
-                          <td className="p-2.5 sm:p-3.5 font-mono text-[#f8f8f6]">9&quot;04</td>
-                          <td className="p-2.5 sm:p-3.5 text-[#e5c76b]">Drop Shoulder Silhouette</td>
-                        </tr>
-                        <tr className="hover:bg-[#161616] transition-colors">
-                          <td className="p-2.5 sm:p-3.5 font-bold text-white">2XL / XXL (Double XL)</td>
-                          <td className="p-2.5 sm:p-3.5 font-mono text-[#f8f8f6]">30</td>
-                          <td className="p-2.5 sm:p-3.5 font-mono text-[#f8f8f6]">48</td>
-                          <td className="p-2.5 sm:p-3.5 font-mono text-[#f8f8f6]">9&quot;04</td>
-                          <td className="p-2.5 sm:p-3.5 text-[#e5c76b]">Generous Oversized Fit</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  )}
-                </div>
-
-                {/* HOW TO MEASURE Guide */}
-                <div className="p-4 sm:p-6 rounded-2xl bg-[#111111] border border-[#262626] space-y-4 text-left">
-                  <div className="flex items-center gap-2">
-                    <Ruler className="w-4 h-4 text-[#c9a227]" />
-                    <h4 className="font-serif text-sm sm:text-base font-bold text-[#f8f8f6] uppercase tracking-wider">
-                      How To Measure {isBaggyProduct ? "Pants" : "Tops"}
-                    </h4>
-                  </div>
-                  
-                  {isBaggyProduct ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-                      <div className="p-3.5 rounded-xl bg-[#181818] border border-[#2b2b2b] space-y-1.5">
-                        <div className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-[#c9a227] text-black font-bold text-[10px] flex items-center justify-center">1</span>
-                          <h5 className="text-xs font-bold text-[#f8f8f6]">Outseam Length</h5>
-                        </div>
-                        <p className="text-[11px] text-[#a0a0a0] leading-relaxed">
-                          Measure straight from the top of the waistband down along the outer side seam to the bottom hem.
-                        </p>
-                      </div>
-
-                      <div className="p-3.5 rounded-xl bg-[#181818] border border-[#2b2b2b] space-y-1.5">
-                        <div className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-[#c9a227] text-black font-bold text-[10px] flex items-center justify-center">2</span>
-                          <h5 className="text-xs font-bold text-[#f8f8f6]">Waist & Elastic Range</h5>
-                        </div>
-                        <p className="text-[11px] text-[#a0a0a0] leading-relaxed">
-                          Measure flat across the elastic waistband relaxed to comfortable stretch circumference.
-                        </p>
-                      </div>
-
-                      <div className="p-3.5 rounded-xl bg-[#181818] border border-[#2b2b2b] space-y-1.5">
-                        <div className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-[#c9a227] text-black font-bold text-[10px] flex items-center justify-center">3</span>
-                          <h5 className="text-xs font-bold text-[#f8f8f6]">Thigh & Hip</h5>
-                        </div>
-                        <p className="text-[11px] text-[#a0a0a0] leading-relaxed">
-                          Measure across the widest part of the leg below the crotch seam for full relaxed drape.
-                        </p>
-                      </div>
+              <div className="space-y-4">
+                <div className="p-5 rounded-md bg-neutral-50 border border-gray-200 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-neutral-900">Tanvir A.</span>
+                      <span className="text-[10px] text-green-700 bg-green-50 border border-green-200 px-2 py-0.5 rounded flex items-center gap-1 font-medium">
+                        <Check className="w-3 h-3" /> Verified Buyer
+                      </span>
                     </div>
-                  ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-                      <div className="p-3.5 rounded-xl bg-[#181818] border border-[#2b2b2b] space-y-1.5">
-                        <div className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-[#c9a227] text-black font-bold text-[10px] flex items-center justify-center">1</span>
-                          <h5 className="text-xs font-bold text-[#f8f8f6]">Length</h5>
-                        </div>
-                        <p className="text-[11px] text-[#a0a0a0] leading-relaxed">
-                          Measure straight from the highest shoulder seam beside the neckband down to the bottom edge hem.
-                        </p>
-                      </div>
-
-                      <div className="p-3.5 rounded-xl bg-[#181818] border border-[#2b2b2b] space-y-1.5">
-                        <div className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-[#c9a227] text-black font-bold text-[10px] flex items-center justify-center">2</span>
-                          <h5 className="text-xs font-bold text-[#f8f8f6]">Chest</h5>
-                        </div>
-                        <p className="text-[11px] text-[#a0a0a0] leading-relaxed">
-                          Measure straight across chest from armpit to armpit and calculate total circumference around the body.
-                        </p>
-                      </div>
-
-                      <div className="p-3.5 rounded-xl bg-[#181818] border border-[#2b2b2b] space-y-1.5">
-                        <div className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-[#c9a227] text-black font-bold text-[10px] flex items-center justify-center">3</span>
-                          <h5 className="text-xs font-bold text-[#f8f8f6]">Sleeve</h5>
-                        </div>
-                        <p className="text-[11px] text-[#a0a0a0] leading-relaxed">
-                          Measure from the relaxed drop-shoulder seam straight down along the sleeve to the cuff opening.
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Tab 3: Fabric & Care */}
-            {activeTab === "fabric-care" && (
-              <div className="space-y-6 animate-fade-in">
-                <div className="max-w-2xl space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#c9a227]">
-                    Preservation Ritual
-                  </p>
-                  <h3 className="font-serif text-2xl sm:text-3xl font-bold text-[#f8f8f6]">
-                    How to Care For Your ARVYNO Piece
-                  </h3>
-                  <p className="text-xs sm:text-sm text-[#a0a0a0] font-light">
-                    Follow these bespoke care recommendations to maintain the deep color saturation and knit density across years of wear.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {product.fabricCare.map((care, idx) => (
-                    <div key={idx} className="p-4 rounded-xl bg-[#121212] border border-[#242424] flex items-start gap-3">
-                      <div className="p-2 rounded-lg bg-[#c9a227]/10 text-[#c9a227] flex-shrink-0">
-                        <Sparkles className="w-4 h-4" />
-                      </div>
-                      <p className="text-xs text-[#cccccc] leading-relaxed pt-1">{care}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Tab 4: Reviews */}
-            {activeTab === "reviews" && (
-              <div className="space-y-8 animate-fade-in">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pb-6 border-b border-[#222222]">
-                  <div>
-                    <h3 className="font-serif text-3xl font-bold text-[#f8f8f6]">
-                      {product.rating} <span className="text-[#c9a227] text-lg font-normal">/ 5.0</span>
-                    </h3>
-                    <p className="text-xs text-[#888888] mt-1">
-                      Based on {product.reviewCount} verified client purchases
-                    </p>
+                    <span className="text-neutral-400">3 days ago</span>
                   </div>
-
-                  <div className="flex items-center gap-1 text-[#c9a227]">
+                  <div className="flex text-amber-500">
                     {[...Array(5)].map((_, i) => (
-                      <Star key={i} className="w-5 h-5 fill-[#c9a227] text-[#c9a227]" />
+                      <Star key={i} className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
                     ))}
                   </div>
-                </div>
-
-                {/* Sample Verified Reviews */}
-                <div className="space-y-4">
-                  <div className="p-5 rounded-xl bg-[#121212] border border-[#242424] space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-[#f8f8f6]">Tanvir A.</span>
-                        <span className="text-[10px] text-[#4ade80] bg-[#4ade80]/10 px-2 py-0.5 rounded flex items-center gap-1">
-                          <Check className="w-3 h-3" /> Verified Buyer
-                        </span>
-                      </div>
-                      <span className="text-[#666666]">3 days ago</span>
-                    </div>
-                    <div className="flex text-[#c9a227]">
-                      {[...Array(5)].map((_, i) => (
-                        <Star key={i} className="w-3.5 h-3.5 fill-[#c9a227] text-[#c9a227]" />
-                      ))}
-                    </div>
-                    <p className="text-xs text-[#cccccc] leading-relaxed">
-                      &ldquo;The fabric thickness and collar structure on this piece are unmatched. Truly luxury quality compared to ordinary brands in Bangladesh.&rdquo;
-                    </p>
-                  </div>
-
-                  <div className="p-5 rounded-xl bg-[#121212] border border-[#242424] space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-[#f8f8f6]">Sabbir H.</span>
-                        <span className="text-[10px] text-[#4ade80] bg-[#4ade80]/10 px-2 py-0.5 rounded flex items-center gap-1">
-                          <Check className="w-3 h-3" /> Verified Buyer
-                        </span>
-                      </div>
-                      <span className="text-[#666666]">1 week ago</span>
-                    </div>
-                    <div className="flex text-[#c9a227]">
-                      {[...Array(5)].map((_, i) => (
-                        <Star key={i} className="w-3.5 h-3.5 fill-[#c9a227] text-[#c9a227]" />
-                      ))}
-                    </div>
-                    <p className="text-xs text-[#cccccc] leading-relaxed">
-                      &ldquo;The fit is impeccably tailored. The gold accents and custom neck tagging give it an authentic designer feel. Fast COD delivery in Gulshan.&rdquo;
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Tab 5: Shipping & Delivery */}
-            {activeTab === "shipping" && (
-              <div className="space-y-6 animate-fade-in">
-                <div className="max-w-2xl space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#c9a227]">
-                    Nationwide Dispatch
+                  <p className="text-xs text-neutral-700 leading-relaxed">
+                    &ldquo;The fabric thickness and stitching quality on this piece are
+                    impressive. Holds shape nicely and delivered quickly via COD.&rdquo;
                   </p>
-                  <h3 className="font-serif text-2xl sm:text-3xl font-bold text-[#f8f8f6]">
-                    Delivery Timelines & Exchange Policy
-                  </h3>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="p-5 rounded-xl bg-[#121212] border border-[#242424] space-y-2">
-                    <Truck className="w-5 h-5 text-[#c9a227]" />
-                    <h4 className="font-serif text-sm font-bold text-[#f8f8f6]">Inside Dhaka</h4>
-                    <p className="text-xs text-[#a0a0a0]">৳80 Express Delivery within 24 to 48 hours.</p>
+                <div className="p-5 rounded-md bg-neutral-50 border border-gray-200 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-neutral-900">Sabbir H.</span>
+                      <span className="text-[10px] text-green-700 bg-green-50 border border-green-200 px-2 py-0.5 rounded flex items-center gap-1 font-medium">
+                        <Check className="w-3 h-3" /> Verified Buyer
+                      </span>
+                    </div>
+                    <span className="text-neutral-400">1 week ago</span>
                   </div>
-
-                  <div className="p-5 rounded-xl bg-[#121212] border border-[#242424] space-y-2">
-                    <ShieldCheck className="w-5 h-5 text-[#c9a227]" />
-                    <h4 className="font-serif text-sm font-bold text-[#f8f8f6]">Outside Dhaka</h4>
-                    <p className="text-xs text-[#a0a0a0]">৳150 Delivery across all 64 districts within 3 to 5 days.</p>
+                  <div className="flex text-amber-500">
+                    {[...Array(5)].map((_, i) => (
+                      <Star key={i} className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                    ))}
                   </div>
-
-                  <div className="p-5 rounded-xl bg-[#121212] border border-[#242424] space-y-2">
-                    <RotateCcw className="w-5 h-5 text-[#c9a227]" />
-                    <h4 className="font-serif text-sm font-bold text-[#f8f8f6]">7-Day Size Exchange</h4>
-                    <p className="text-xs text-[#a0a0a0]">Hassle-free size replacement if it doesn&apos;t fit your silhouette.</p>
-                  </div>
+                  <p className="text-xs text-neutral-700 leading-relaxed">
+                    &ldquo;Clean fit and true to the size chart. Fast delivery in
+                    Dhaka.&rdquo;
+                  </p>
                 </div>
               </div>
-            )}
+            </div>
+          )}
 
-          </div>
+          {activeTab === "shipping" && (
+            <div className="space-y-6 animate-fade-in">
+              <div className="max-w-2xl space-y-1.5">
+                <p className="text-xs font-bold uppercase tracking-widest text-[#3b0305]">
+                  Nationwide Dispatch
+                </p>
+                <h3 className="text-xl sm:text-2xl font-bold text-neutral-900">
+                  Delivery Timelines &amp; Exchange Policy
+                </h3>
+              </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="p-5 rounded-md bg-neutral-50 border border-gray-200 space-y-2">
+                  <Truck className="w-5 h-5 text-[#3b0305]" />
+                  <h4 className="text-sm font-bold text-neutral-900">Inside Dhaka</h4>
+                  <p className="text-xs text-neutral-600">
+                    ৳80 Express Delivery within 24 to 48 hours.
+                  </p>
+                </div>
+
+                <div className="p-5 rounded-md bg-neutral-50 border border-gray-200 space-y-2">
+                  <ShieldCheck className="w-5 h-5 text-[#3b0305]" />
+                  <h4 className="text-sm font-bold text-neutral-900">Outside Dhaka</h4>
+                  <p className="text-xs text-neutral-600">
+                    ৳150 Delivery across all 64 districts within 3 to 5 days.
+                  </p>
+                </div>
+
+                <div className="p-5 rounded-md bg-neutral-50 border border-gray-200 space-y-2">
+                  <RotateCcw className="w-5 h-5 text-[#3b0305]" />
+                  <h4 className="text-sm font-bold text-neutral-900">
+                    7-Day Size Exchange
+                  </h4>
+                  <p className="text-xs text-neutral-600">
+                    Hassle-free size replacement if it doesn&apos;t fit as expected.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
-      </ScrollReveal>
+      </div>
 
-      {/* 3. FULLSCREEN LIGHTBOX MODAL (Click to View Larger Image) */}
+      {/* 3. FULLSCREEN LIGHTBOX MODAL */}
       {isLightboxOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex flex-col justify-between p-4 sm:p-6 select-none animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 bg-black/95 flex flex-col justify-between p-4 sm:p-6 select-none animate-in fade-in duration-200"
           role="dialog"
           aria-modal="true"
         >
-          {/* Top Bar with Controls */}
           <div className="flex items-center justify-between z-20">
-            <div className="text-xs font-mono text-[#e5c76b] tracking-wider">
+            <div className="text-xs font-mono text-white/90 tracking-wider">
               {product.name} • Image {activeImageIndex + 1} of {product.images.length}
             </div>
 
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={() => setLightboxZoomLevel((prev) => Math.min(3, prev + 0.5))}
                 aria-label="Zoom in"
-                className="p-2 rounded-full bg-white/10 hover:bg-[#c9a227] text-white hover:text-black transition-colors cursor-pointer"
+                className="p-2 rounded-full bg-white/10 hover:bg-[#3b0305] text-white transition-colors cursor-pointer"
               >
                 <ZoomIn className="w-4 h-4" />
               </button>
               <button
+                type="button"
                 onClick={() => setLightboxZoomLevel((prev) => Math.max(1, prev - 0.5))}
                 aria-label="Zoom out"
-                className="p-2 rounded-full bg-white/10 hover:bg-[#c9a227] text-white hover:text-black transition-colors cursor-pointer"
+                className="p-2 rounded-full bg-white/10 hover:bg-[#3b0305] text-white transition-colors cursor-pointer"
               >
                 <ZoomOut className="w-4 h-4" />
               </button>
               <button
+                type="button"
                 onClick={() => {
                   setIsLightboxOpen(false);
                   setLightboxZoomLevel(1);
@@ -1078,12 +984,16 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
             </div>
           </div>
 
-          {/* Center Image View */}
           <div className="relative flex-1 flex items-center justify-center my-4 overflow-hidden">
             <button
-              onClick={() => setActiveImageIndex((prev) => (prev - 1 + product.images.length) % product.images.length)}
+              type="button"
+              onClick={() =>
+                setActiveImageIndex(
+                  (prev) => (prev - 1 + product.images.length) % product.images.length
+                )
+              }
               aria-label="Previous image"
-              className="absolute left-2 sm:left-6 z-20 p-3 rounded-full bg-black/60 hover:bg-[#c9a227] text-white hover:text-black border border-white/20 transition-all cursor-pointer shadow-2xl"
+              className="absolute left-2 sm:left-6 z-20 p-3 rounded-full bg-black/60 hover:bg-[#3b0305] text-white border border-white/20 transition-all cursor-pointer shadow-2xl"
             >
               <ChevronLeft className="w-6 h-6" />
             </button>
@@ -1095,36 +1005,44 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                 fill
                 sizes="100vw"
                 className="object-contain transition-transform duration-300 ease-out"
-                style={{
-                  transform: `scale(${lightboxZoomLevel})`,
-                }}
+                style={{ transform: `scale(${lightboxZoomLevel})` }}
               />
             </div>
 
             <button
-              onClick={() => setActiveImageIndex((prev) => (prev + 1) % product.images.length)}
+              type="button"
+              onClick={() =>
+                setActiveImageIndex((prev) => (prev + 1) % product.images.length)
+              }
               aria-label="Next image"
-              className="absolute right-2 sm:right-6 z-20 p-3 rounded-full bg-black/60 hover:bg-[#c9a227] text-white hover:text-black border border-white/20 transition-all cursor-pointer shadow-2xl"
+              className="absolute right-2 sm:right-6 z-20 p-3 rounded-full bg-black/60 hover:bg-[#3b0305] text-white border border-white/20 transition-all cursor-pointer shadow-2xl"
             >
               <ChevronRight className="w-6 h-6" />
             </button>
           </div>
 
-          {/* Bottom Thumbnails Strip */}
           <div className="flex items-center justify-center gap-3 overflow-x-auto py-2 z-20">
             {product.images.map((img, idx) => (
               <button
                 key={idx}
+                type="button"
                 onClick={() => {
                   setActiveImageIndex(idx);
                   setLightboxZoomLevel(1);
                 }}
-                className={`relative w-14 h-18 rounded-lg overflow-hidden border transition-all cursor-pointer ${activeImageIndex === idx
-                    ? "border-[#c9a227] ring-2 ring-[#c9a227] scale-105"
-                    : "border-white/20 opacity-60 hover:opacity-100"
-                  }`}
+                className={`relative w-14 h-18 rounded overflow-hidden border transition-all cursor-pointer ${
+                  activeImageIndex === idx
+                    ? "border-white ring-2 ring-white scale-105"
+                    : "border-white/25 opacity-60 hover:opacity-100"
+                }`}
               >
-                <Image src={img} alt={`Thumbnail ${idx + 1}`} fill sizes="60px" className="object-cover" />
+                <Image
+                  src={img}
+                  alt={`Thumbnail ${idx + 1}`}
+                  fill
+                  sizes="60px"
+                  className="object-cover"
+                />
               </button>
             ))}
           </div>
@@ -1133,170 +1051,119 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
 
       {/* 4. SIZE GUIDE MODAL */}
       {sizeGuideOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm" role="dialog" aria-modal="true">
-          <div className="relative w-full max-w-xl glass-modal rounded-2xl p-5 sm:p-7 space-y-5 shadow-2xl border border-[#2d2d2d] animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3.5 border-b border-[#222222]">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="relative w-full max-w-xl bg-white text-neutral-900 rounded-lg p-5 sm:p-7 space-y-5 shadow-2xl border border-gray-200 animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3.5 border-b border-gray-200">
               <div className="flex items-center gap-2">
-                <Ruler className="w-5 h-5 text-[#c9a227]" />
-                <h3 className="font-serif text-lg font-bold text-[#f8f8f6]">
-                  {isBaggyProduct ? "Baggy Pant Size Chart" : "Drop Shoulder T-Shirt Size Chart"}
+                <Ruler className="w-5 h-5 text-[#3b0305]" />
+                <h3 className="text-lg font-bold text-neutral-900">
+                  {isBaggyProduct
+                    ? "Baggy Pant Size Chart"
+                    : "Drop Shoulder T-Shirt Size Chart"}
                 </h3>
               </div>
               <button
+                type="button"
                 onClick={() => setSizeGuideOpen(false)}
-                className="text-[#777777] hover:text-[#f8f8f6] cursor-pointer p-1"
+                aria-label="Close size guide"
+                className="text-neutral-500 hover:text-neutral-900 cursor-pointer p-1"
               >
-                ✕
+                <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Garment Highlights */}
-            <div className="grid grid-cols-3 gap-2 text-left">
-              <div className="p-2.5 rounded-lg bg-[#141414] border border-[#222222]">
-                <span className="text-[9px] uppercase font-bold text-[#c9a227] tracking-wider block">Fitting</span>
-                <span className="text-[11px] font-semibold text-[#f8f8f6]">
-                  {isBaggyProduct ? "Trendy Baggy" : "Oversized"}
-                </span>
-              </div>
-              <div className="p-2.5 rounded-lg bg-[#141414] border border-[#222222]">
-                <span className="text-[9px] uppercase font-bold text-[#c9a227] tracking-wider block">Fabrics</span>
-                <span className="text-[11px] font-semibold text-[#f8f8f6]">
-                  {isBaggyProduct ? "Interlock Knit" : "100% Cotton (220+ GSM)"}
-                </span>
-              </div>
-              <div className="p-2.5 rounded-lg bg-[#141414] border border-[#222222]">
-                <span className="text-[9px] uppercase font-bold text-[#c9a227] tracking-wider block">Quality</span>
-                <span className="text-[11px] font-semibold text-[#f8f8f6]">
-                  {isBaggyProduct ? "Metal Tips" : "Unisex"}
-                </span>
-              </div>
-            </div>
-
-            {/* Table */}
-            <div className="overflow-x-auto border border-[#222222] rounded-xl">
+            <div className="overflow-x-auto border border-gray-200 rounded-md">
               {isBaggyProduct ? (
                 <table className="w-full text-xs text-left">
-                  <thead className="bg-[#181818] text-[#e5c76b] uppercase tracking-wider font-semibold">
+                  <thead className="bg-[#3b0305] text-white uppercase tracking-wider font-semibold">
                     <tr>
-                      <th className="p-2.5 sm:p-3">Size</th>
-                      <th className="p-2.5 sm:p-3">Length</th>
-                      <th className="p-2.5 sm:p-3">Waist</th>
-                      <th className="p-2.5 sm:p-3">Thigh</th>
+                      <th className="p-3">Size</th>
+                      <th className="p-3">Length</th>
+                      <th className="p-3">Waist</th>
+                      <th className="p-3">Thigh</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#222222] text-[#cccccc]">
-                    <tr className="hover:bg-[#161616]">
-                      <td className="p-2.5 sm:p-3 font-bold text-white">M</td>
-                      <td className="p-2.5 sm:p-3 font-mono text-[#f8f8f6]">38&quot;</td>
-                      <td className="p-2.5 sm:p-3 font-mono text-[#f8f8f6]">28 – 30&quot;</td>
-                      <td className="p-2.5 sm:p-3 font-mono text-[#f8f8f6]">26&quot;</td>
+                  <tbody className="divide-y divide-gray-200 text-neutral-700">
+                    <tr>
+                      <td className="p-3 font-bold text-neutral-900">M</td>
+                      <td className="p-3 font-mono">38&quot;</td>
+                      <td className="p-3 font-mono">28 – 30&quot;</td>
+                      <td className="p-3 font-mono">26&quot;</td>
                     </tr>
-                    <tr className="hover:bg-[#161616]">
-                      <td className="p-2.5 sm:p-3 font-bold text-white">L</td>
-                      <td className="p-2.5 sm:p-3 font-mono text-[#f8f8f6]">39&quot;</td>
-                      <td className="p-2.5 sm:p-3 font-mono text-[#f8f8f6]">31 – 32&quot;</td>
-                      <td className="p-2.5 sm:p-3 font-mono text-[#f8f8f6]">27&quot;</td>
+                    <tr>
+                      <td className="p-3 font-bold text-neutral-900">L</td>
+                      <td className="p-3 font-mono">39&quot;</td>
+                      <td className="p-3 font-mono">31 – 32&quot;</td>
+                      <td className="p-3 font-mono">27&quot;</td>
                     </tr>
-                    <tr className="hover:bg-[#161616]">
-                      <td className="p-2.5 sm:p-3 font-bold text-white">XL</td>
-                      <td className="p-2.5 sm:p-3 font-mono text-[#f8f8f6]">40&quot;</td>
-                      <td className="p-2.5 sm:p-3 font-mono text-[#f8f8f6]">33 – 34&quot;</td>
-                      <td className="p-2.5 sm:p-3 font-mono text-[#f8f8f6]">28&quot;</td>
+                    <tr>
+                      <td className="p-3 font-bold text-neutral-900">XL</td>
+                      <td className="p-3 font-mono">40&quot;</td>
+                      <td className="p-3 font-mono">33 – 34&quot;</td>
+                      <td className="p-3 font-mono">28&quot;</td>
                     </tr>
-                    <tr className="hover:bg-[#161616]">
-                      <td className="p-2.5 sm:p-3 font-bold text-white">2XL</td>
-                      <td className="p-2.5 sm:p-3 font-mono text-[#f8f8f6]">41&quot;</td>
-                      <td className="p-2.5 sm:p-3 font-mono text-[#f8f8f6]">35 – 36&quot;</td>
-                      <td className="p-2.5 sm:p-3 font-mono text-[#f8f8f6]">29&quot;</td>
+                    <tr>
+                      <td className="p-3 font-bold text-neutral-900">2XL</td>
+                      <td className="p-3 font-mono">41&quot;</td>
+                      <td className="p-3 font-mono">35 – 36&quot;</td>
+                      <td className="p-3 font-mono">29&quot;</td>
                     </tr>
                   </tbody>
                 </table>
               ) : (
                 <table className="w-full text-xs text-left">
-                  <thead className="bg-[#181818] text-[#e5c76b] uppercase tracking-wider font-semibold">
+                  <thead className="bg-[#3b0305] text-white uppercase tracking-wider font-semibold">
                     <tr>
-                      <th className="p-2.5 sm:p-3">Size</th>
-                      <th className="p-2.5 sm:p-3">Length (Inch)</th>
-                      <th className="p-2.5 sm:p-3">Chest (Inch)</th>
-                      <th className="p-2.5 sm:p-3">Sleeve (Inch)</th>
+                      <th className="p-3">Size</th>
+                      <th className="p-3">Length (Inch)</th>
+                      <th className="p-3">Chest (Inch)</th>
+                      <th className="p-3">Sleeve (Inch)</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#222222] text-[#cccccc]">
-                    <tr className="hover:bg-[#161616]">
-                      <td className="p-2.5 sm:p-3 font-bold text-white">M</td>
-                      <td className="p-2.5 sm:p-3 font-mono text-[#f8f8f6]">27</td>
-                      <td className="p-2.5 sm:p-3 font-mono text-[#f8f8f6]">42</td>
-                      <td className="p-2.5 sm:p-3 font-mono text-[#f8f8f6]">8&quot;04</td>
+                  <tbody className="divide-y divide-gray-200 text-neutral-700">
+                    <tr>
+                      <td className="p-3 font-bold text-neutral-900">M</td>
+                      <td className="p-3 font-mono">27</td>
+                      <td className="p-3 font-mono">42</td>
+                      <td className="p-3 font-mono">8.04&quot;</td>
                     </tr>
-                    <tr className="hover:bg-[#161616]">
-                      <td className="p-2.5 sm:p-3 font-bold text-white">L</td>
-                      <td className="p-2.5 sm:p-3 font-mono text-[#f8f8f6]">28</td>
-                      <td className="p-2.5 sm:p-3 font-mono text-[#f8f8f6]">44</td>
-                      <td className="p-2.5 sm:p-3 font-mono text-[#f8f8f6]">9&quot;00</td>
+                    <tr>
+                      <td className="p-3 font-bold text-neutral-900">L</td>
+                      <td className="p-3 font-mono">28</td>
+                      <td className="p-3 font-mono">44</td>
+                      <td className="p-3 font-mono">9.00&quot;</td>
                     </tr>
-                    <tr className="hover:bg-[#161616]">
-                      <td className="p-2.5 sm:p-3 font-bold text-white">XL</td>
-                      <td className="p-2.5 sm:p-3 font-mono text-[#f8f8f6]">26</td>
-                      <td className="p-2.5 sm:p-3 font-mono text-[#f8f8f6]">46</td>
-                      <td className="p-2.5 sm:p-3 font-mono text-[#f8f8f6]">9&quot;04</td>
+                    <tr>
+                      <td className="p-3 font-bold text-neutral-900">XL</td>
+                      <td className="p-3 font-mono">29</td>
+                      <td className="p-3 font-mono">46</td>
+                      <td className="p-3 font-mono">9.04&quot;</td>
                     </tr>
-                    <tr className="hover:bg-[#161616]">
-                      <td className="p-2.5 sm:p-3 font-bold text-white">2XL</td>
-                      <td className="p-2.5 sm:p-3 font-mono text-[#f8f8f6]">30</td>
-                      <td className="p-2.5 sm:p-3 font-mono text-[#f8f8f6]">48</td>
-                      <td className="p-2.5 sm:p-3 font-mono text-[#f8f8f6]">9&quot;04</td>
+                    <tr>
+                      <td className="p-3 font-bold text-neutral-900">2XL</td>
+                      <td className="p-3 font-mono">30</td>
+                      <td className="p-3 font-mono">48</td>
+                      <td className="p-3 font-mono">9.04&quot;</td>
                     </tr>
                   </tbody>
                 </table>
               )}
             </div>
-
-            {/* How to measure */}
-            <div className="p-3.5 rounded-xl bg-[#141414] border border-[#242424] space-y-2 text-left">
-              <h4 className="text-xs font-bold text-[#e5c76b] uppercase tracking-wider">
-                How To Measure
-              </h4>
-              {isBaggyProduct ? (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-[#a0a0a0]">
-                  <div>
-                    <strong className="text-white block">1. Length:</strong> Outseam waistband to bottom hem.
-                  </div>
-                  <div>
-                    <strong className="text-white block">2. Waist:</strong> Relaxed to stretch waistband fit.
-                  </div>
-                  <div>
-                    <strong className="text-white block">3. Thigh:</strong> Widest part of upper leg.
-                  </div>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-[#a0a0a0]">
-                  <div>
-                    <strong className="text-white block">1. Length:</strong> Collar seam straight down to bottom hem.
-                  </div>
-                  <div>
-                    <strong className="text-white block">2. Chest:</strong> Pit-to-pit chest measurement circumference.
-                  </div>
-                  <div>
-                    <strong className="text-white block">3. Sleeve:</strong> Drop shoulder seam down to sleeve cuff.
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <p className="text-[11px] text-[#888888] leading-relaxed">
-              * Measurements reflect the finished garment dimensions. Fits true to modern oversized streetwear sizing.
-            </p>
 
             <button
+              type="button"
               onClick={() => setSizeGuideOpen(false)}
-              className="w-full py-2.5 sm:py-3 bg-[#c9a227] hover:bg-[#e5c76b] text-black font-bold text-xs uppercase tracking-widest rounded-xl transition-colors cursor-pointer"
+              className="w-full py-2.5 bg-[#3b0305] hover:bg-[#52080b] text-white font-bold text-xs uppercase tracking-wider rounded transition-colors cursor-pointer"
             >
               Close Size Guide
             </button>
           </div>
         </div>
       )}
-
     </div>
   );
 }

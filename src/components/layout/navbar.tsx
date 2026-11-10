@@ -1,316 +1,225 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
-import { BRAND } from "@/lib/constants";
+import { usePathname, useRouter } from "next/navigation";
+import { BRAND, NAV_LINKS } from "@/lib/constants";
+import { PRODUCTS } from "@/data/products";
+import { CATEGORIES } from "@/data/categories";
+import { formatPrice } from "@/lib/utils";
 import { useCart } from "@/hooks/use-cart";
 import { useWishlist } from "@/hooks/use-wishlist";
-import { useSearch } from "@/hooks/use-search";
+import { BrandLogo } from "@/components/common/brand-logo";
 import {
   Search,
   Heart,
-  ShoppingBag,
+  ShoppingCart,
+  Phone,
   Menu,
   X,
-  ChevronDown,
   ChevronRight,
-  Sparkles,
+  ChevronDown,
   ArrowRight,
-  ArrowUpRight,
-  Flame,
-  Layers,
 } from "lucide-react";
-
-interface DropdownCategory {
-  name: string;
-  href: string;
-  image: string;
-  tagline: string;
-  badge?: string;
-  price: string;
-  itemCount: string;
-  icon?: React.ReactNode;
-}
-
-const COLLECTION_ITEMS: DropdownCategory[] = [
-  {
-    name: "Drop Shoulder T-Shirts",
-    href: "/categories/drop-shoulder",
-    image: "/images/products/drop-shoulder/Drop Shoulder T-Shirt (White).png",
-    tagline: "100% soft cotton 220+ GSM oversized fit",
-    badge: "New Drop",
-    price: "৳599",
-    itemCount: "4 Designs",
-    icon: <Sparkles className="w-3.5 h-3.5 text-[#c9a227]" />,
-  },
-  {
-    name: "Heavyweight Hoodies",
-    href: "/categories/hoodies",
-    image: "/images/products/hoodies/cream-hoodie.png",
-    tagline: "350+ GSM fleece & drop-shoulder fits",
-    badge: "Winter Capsule",
-    price: "৳1,050",
-    itemCount: "6 Designs",
-    icon: <Flame className="w-3.5 h-3.5 text-[#c9a227]" />,
-  },
-  {
-    name: "Acid Wash T-Shirts",
-    href: "/categories/acid-wash",
-    image: "/images/products/acid-wash/acid-wash-black-tee.jpg",
-    tagline: "Drop-shoulder fit & mineral wash finish",
-    badge: "Streetwear",
-    price: "৳699",
-    itemCount: "3 Designs",
-    icon: <Sparkles className="w-3.5 h-3.5 text-[#c9a227]" />,
-  },
-  {
-    name: "Premium Baggy Pants",
-    href: "/categories/baggy-pants",
-    image: "/images/products/buggy/buggy-solid-black.jpg",
-    tagline: "Premium interlock fabric & metal tips",
-    badge: "Trending",
-    price: "৳720",
-    itemCount: "5 Designs",
-    icon: <Sparkles className="w-3.5 h-3.5 text-[#c9a227]" />,
-  },
-  {
-    name: "New Arrivals Drop",
-    href: "/categories/new-arrivals",
-    image: "/images/banners/drop-sholder.jpg",
-    tagline: "Autumn/Winter 2026 limited capsule",
-    badge: "New Release",
-    price: "From ৳599",
-    itemCount: "12 Items",
-    icon: <Sparkles className="w-3.5 h-3.5 text-[#c9a227]" />,
-  },
-  {
-    name: "Best Sellers Archive",
-    href: "/categories/best-sellers",
-    image: "/images/banners/welcome-tee-banner.jpg",
-    tagline: "Most coveted wardrobe staples",
-    badge: "Top Rated",
-    price: "Wardrobe Icons",
-    itemCount: "10 Items",
-    icon: <Flame className="w-3.5 h-3.5 text-[#c9a227]" />,
-  },
-];
 
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { summary, toggleCart, isLoaded: isCartLoaded } = useCart();
   const { wishlist, isLoaded: isWishlistLoaded } = useWishlist();
-  const { openSearch } = useSearch();
 
-  const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [collectionsOpen, setCollectionsOpen] = useState(false);
-  const [mobileCollectionsOpen, setMobileCollectionsOpen] = useState(true);
-  const dropdownTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
-    };
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  const handleMouseEnter = () => {
-    if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
-    setCollectionsOpen(true);
-  };
-
-  const handleMouseLeave = () => {
-    dropdownTimeoutRef.current = setTimeout(() => {
-      setCollectionsOpen(false);
-    }, 150);
-  };
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [langLabel, setLangLabel] = useState<"EN" | "BN">("EN");
+  const searchContainerRef = useRef<HTMLDivElement>(null);
 
   const cartCount = isCartLoaded ? summary.itemCount : 0;
   const wishlistCount = isWishlistLoaded ? wishlist.length : 0;
 
-  const isHomeActive = pathname === "/";
-  const isCollectionsActive =
-    pathname.startsWith("/products") || pathname.startsWith("/categories");
-  const isDropShoulderActive = pathname === "/categories/drop-shoulder";
-  const isAcidWashActive = pathname === "/categories/acid-wash";
-  const isHoodiesActive = pathname === "/categories/hoodies";
-  const isBaggyActive =
-    pathname === "/categories/baggy-pants" ||
-    pathname === "/categories/buggy-pants" ||
-    pathname === "/categories/baggy";
-  const isAboutActive = pathname === "/about";
-  const isContactActive = pathname === "/contact";
+  // Live instant search preview matching header search input
+  const quickResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    return PRODUCTS.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q) ||
+        p.tags.some((t) => t.toLowerCase().includes(q))
+    ).slice(0, 5);
+  }, [searchQuery]);
+
+  // Close instant search dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(e.target as Node)
+      ) {
+        setSearchFocused(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Lock body scroll when mobile drawer is open
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [mobileMenuOpen]);
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = searchQuery.trim();
+    if (!trimmed) return;
+    setSearchFocused(false);
+    router.push(`/search?q=${encodeURIComponent(trimmed)}`);
+  };
 
   return (
     <>
-      {/* Background Dimming Backdrop for Visual Focus on Open Submenu */}
-      {collectionsOpen && (
-        <div
-          className="hidden lg:block fixed inset-0 bg-black/75 backdrop-blur-sm z-30 animate-in fade-in duration-200"
-          onClick={() => setCollectionsOpen(false)}
-          aria-hidden="true"
-        />
-      )}
+      {/* Two-Tier Deep Maroon Header matching Reference Theme */}
+      <header className="sticky top-0 z-40 w-full bg-[#3b0305] text-white shadow-md print:hidden">
+        {/* Tier 1: Brand Wordmark + Pill Search + Call Us + Utility Icons */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-3.5">
+          <div className="flex items-center justify-between gap-3 sm:gap-5">
+            {/* Left: Mobile Menu Trigger + Brand Wordmark */}
+            <div className="flex items-center gap-2.5 flex-shrink-0">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label="Open navigation menu"
+                className="lg:hidden p-1.5 -ml-1.5 text-white hover:bg-white/10 rounded transition-colors cursor-pointer"
+              >
+                <Menu className="w-6 h-6" />
+              </button>
 
-      {/* Floating Pill Navbar Wrapper */}
-      <header className="sticky top-2 sm:top-3.5 z-40 w-full px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto transition-all duration-300 relative print:hidden">
-        <div
-          className={`w-full rounded-full transition-all duration-300 ${isScrolled
-            ? "bg-[#090909]/92 dark:bg-[#090909]/95 backdrop-blur-2xl border border-white/15 dark:border-white/10 shadow-[0_10px_35px_rgba(0,0,0,0.65)] py-2 sm:py-2.5 px-3.5 sm:px-5"
-            : "bg-[#0c0c0c]/85 dark:bg-[#0c0c0c]/90 backdrop-blur-xl border border-white/10 dark:border-[#222222] shadow-[0_8px_30px_rgba(0,0,0,0.45)] py-2.5 sm:py-3 px-4 sm:px-6"
-            }`}
-        >
-          <div className="flex items-center justify-between gap-2 sm:gap-4">
-            {/* Left: Brand Identity with Icon & Monogram */}
-            <div className="flex items-center">
               <Link
                 href="/"
-                className="group flex items-center gap-2.5 sm:gap-3 focus:outline-none"
+                className="inline-flex items-center focus:outline-none hover:opacity-90 transition-opacity"
                 aria-label="ARVYNO Home"
               >
-                <div className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-[#c9a227]/40 group-hover:border-[#c9a227] transition-all duration-300 overflow-hidden bg-black flex items-center justify-center shadow-lg group-hover:shadow-[0_0_15px_rgba(201,162,39,0.35)]">
-                  <Image
-                    src="/images/logo/arvyno-logo.png"
-                    alt="ARVYNO Logo"
-                    fill
-                    sizes="(max-width: 640px) 36px, 40px"
-                    className="object-cover group-hover:scale-105 transition-transform duration-300"
-                    priority
-                  />
-                </div>
-                <div className="flex flex-col">
-                  <span className="font-serif text-base sm:text-lg font-bold tracking-[0.2em] text-[#f8f8f6] group-hover:text-[#c9a227] transition-colors leading-none">
-                    ARVYNO
-                  </span>
-                  <span className="text-[8px] sm:text-[9px] tracking-[0.25em] text-[#c9a227] font-semibold uppercase mt-0.5">
-                    ATELIER
-                  </span>
-                </div>
+                <BrandLogo size="md" />
               </Link>
             </div>
 
-            {/* Center: Floating Dock Nav Capsule (Desktop) */}
-            <nav
-              className="hidden lg:flex items-center bg-white/[0.04] dark:bg-white/[0.03] border border-white/10 dark:border-white/5 rounded-full p-1 sm:p-1.5 shadow-inner"
-              aria-label="Main Navigation"
+            {/* Center: White Rounded Pill Search Bar (Desktop/Tablet) */}
+            <div
+              ref={searchContainerRef}
+              className="hidden md:block flex-1 max-w-md lg:max-w-lg relative"
             >
-              {/* 1. Home Link (with Glowing Active Pill) */}
-              <Link
-                href="/"
-                className={`relative px-4 py-1.5 rounded-full text-xs uppercase tracking-wider font-semibold transition-all duration-200 ${isHomeActive
-                  ? "bg-gradient-to-r from-[#c9a227] via-[#e5c76b] to-[#c9a227] text-black shadow-[0_0_20px_rgba(201,162,39,0.45)] scale-[1.02]"
-                  : "text-[#b0b0b0] hover:text-white hover:bg-white/10"
-                  }`}
-              >
-                Home
-              </Link>
-
-              {/* 2. Collections Full-Width Submenu Trigger */}
-              <div
-                className="relative"
-                onMouseEnter={handleMouseEnter}
-                onMouseLeave={handleMouseLeave}
-              >
+              <form onSubmit={handleSearchSubmit} className="relative flex items-center">
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onFocus={() => setSearchFocused(true)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setSearchFocused(true);
+                  }}
+                  placeholder="Search"
+                  aria-label="Search products"
+                  className="w-full h-10 rounded-full bg-white text-neutral-900 placeholder-neutral-400 pl-5 pr-11 text-sm focus:outline-none focus:ring-2 focus:ring-white/40 shadow-sm"
+                />
                 <button
-                  type="button"
-                  onClick={() => setCollectionsOpen((prev) => !prev)}
-                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs uppercase tracking-wider font-semibold transition-all duration-200 cursor-pointer ${collectionsOpen
-                    ? "bg-gradient-to-r from-[#c9a227] via-[#e5c76b] to-[#c9a227] text-black shadow-[0_0_22px_rgba(201,162,39,0.55)] font-bold scale-[1.02]"
-                    : isCollectionsActive && !isHomeActive
-                      ? "bg-white/15 text-[#e5c76b] border border-[#c9a227]/40 shadow-sm"
-                      : "text-[#b0b0b0] hover:text-white hover:bg-white/10"
-                    }`}
-                  aria-expanded={collectionsOpen}
-                  aria-haspopup="true"
+                  type="submit"
+                  aria-label="Submit search"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-neutral-700 hover:text-[#3b0305] hover:bg-neutral-100 transition-colors cursor-pointer"
                 >
-                  <span>Collections</span>
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 transition-transform duration-200 ${collectionsOpen ? "rotate-180 text-black font-bold" : "text-[#777777]"
-                      }`}
-                  />
+                  <Search className="w-4 h-4" />
                 </button>
-              </div>
+              </form>
 
-              {/* 3. Hoodies Link */}
-              <Link
-                href="/categories/drop-shoulder"
-                className={`px-3.5 py-1.5 rounded-full text-xs uppercase tracking-wider font-semibold transition-all duration-200 ${isHoodiesActive
-                  ? "bg-gradient-to-r from-[#c9a227] via-[#e5c76b] to-[#c9a227] text-black shadow-[0_0_20px_rgba(201,162,39,0.45)]"
-                  : "text-[#b0b0b0] hover:text-white hover:bg-white/10"
-                  }`}
-              >
-                T-Shirt
-              </Link>
-              <Link
-                href="/categories/hoodies"
-                className={`px-3.5 py-1.5 rounded-full text-xs uppercase tracking-wider font-semibold transition-all duration-200 ${isHoodiesActive
-                  ? "bg-gradient-to-r from-[#c9a227] via-[#e5c76b] to-[#c9a227] text-black shadow-[0_0_20px_rgba(201,162,39,0.45)]"
-                  : "text-[#b0b0b0] hover:text-white hover:bg-white/10"
-                  }`}
-              >
-                Hoodies
-              </Link>
+              {/* Live Instant Results Popover */}
+              {searchFocused && searchQuery.trim().length > 0 && (
+                <div className="absolute left-0 right-0 top-full mt-2 bg-white text-neutral-900 rounded-xl border border-gray-200 shadow-2xl overflow-hidden z-50">
+                  {quickResults.length > 0 ? (
+                    <div className="divide-y divide-gray-100">
+                      {quickResults.map((product) => (
+                        <Link
+                          key={product.id}
+                          href={`/products/${product.slug}`}
+                          onClick={() => {
+                            setSearchFocused(false);
+                            setSearchQuery("");
+                          }}
+                          className="flex items-center gap-3 px-4 py-2.5 hover:bg-neutral-50 transition-colors"
+                        >
+                          <div className="relative w-10 h-12 rounded bg-neutral-100 overflow-hidden flex-shrink-0 border border-gray-200">
+                            <Image
+                              src={product.images[0]}
+                              alt={product.name}
+                              fill
+                              sizes="40px"
+                              className="object-cover"
+                            />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-semibold text-neutral-900 truncate">
+                              {product.name}
+                            </p>
+                            <p className="text-[11px] text-neutral-500 truncate">
+                              {product.category}
+                            </p>
+                          </div>
+                          <span className="text-xs font-bold text-[#3b0305]">
+                            {formatPrice(product.price)}
+                          </span>
+                        </Link>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={handleSearchSubmit}
+                        className="w-full py-2.5 px-4 text-xs font-semibold text-[#3b0305] hover:bg-neutral-50 flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <span>View all results for &ldquo;{searchQuery}&rdquo;</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="px-4 py-5 text-center text-xs text-neutral-500">
+                      No products found matching &ldquo;{searchQuery}&rdquo;
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
 
-              {/* 4. Baggy Pants Link */}
-              <Link
-                href="/categories/baggy-pants"
-                className={`px-3.5 py-1.5 rounded-full text-xs uppercase tracking-wider font-semibold transition-all duration-200 ${isBaggyActive
-                  ? "bg-gradient-to-r from-[#c9a227] via-[#e5c76b] to-[#c9a227] text-black shadow-[0_0_20px_rgba(201,162,39,0.45)]"
-                  : "text-[#b0b0b0] hover:text-white hover:bg-white/10"
-                  }`}
+            {/* Right: Call Us Now + Wishlist + Cart + Region/Language */}
+            <div className="flex items-center gap-3 sm:gap-5 flex-shrink-0">
+              {/* Call Us Now (Exact match to reference layout) */}
+              <a
+                href={`tel:${BRAND.contact.phoneRaw}`}
+                className="hidden lg:flex items-center gap-2 text-white hover:text-white/85 transition-colors"
               >
-                Baggy
-              </Link>
+                <Phone className="w-4 h-4 text-white flex-shrink-0" />
+                <div className="flex flex-col leading-tight">
+                  <span className="text-[11px] text-white/80 font-normal">
+                    Call Us Now
+                  </span>
+                  <span className="text-xs font-semibold tracking-wide">
+                    {BRAND.contact.phoneDisplay}
+                  </span>
+                </div>
+              </a>
 
-              {/* 5. About / Atelier Link */}
-              <Link
-                href="/about"
-                className={`px-3.5 py-1.5 rounded-full text-xs uppercase tracking-wider font-semibold transition-all duration-200 ${isAboutActive
-                  ? "bg-gradient-to-r from-[#c9a227] via-[#e5c76b] to-[#c9a227] text-black shadow-[0_0_20px_rgba(201,162,39,0.45)]"
-                  : "text-[#b0b0b0] hover:text-white hover:bg-white/10"
-                  }`}
-              >
-                Atelier
-              </Link>
-
-              {/* 6. Contact Link */}
-              <Link
-                href="/contact"
-                className={`px-3.5 py-1.5 rounded-full text-xs uppercase tracking-wider font-semibold transition-all duration-200 ${isContactActive
-                  ? "bg-gradient-to-r from-[#c9a227] via-[#e5c76b] to-[#c9a227] text-black shadow-[0_0_20px_rgba(201,162,39,0.45)]"
-                  : "text-[#b0b0b0] hover:text-white hover:bg-white/10"
-                  }`}
-              >
-                Contact
-              </Link>
-            </nav>
-
-            {/* Right: Search, Wishlist, Cart & Glowing Pill CTA */}
-            <div className="flex items-center gap-1.5 sm:gap-2.5">
-              {/* Search Trigger */}
-              <button
-                onClick={openSearch}
-                aria-label="Search products"
-                className="p-2 sm:p-2.5 text-[#cccccc] hover:text-[#c9a227] hover:bg-white/10 rounded-full transition-all focus:outline-none flex items-center gap-1.5 cursor-pointer"
-              >
-                <Search className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
-                <span className="hidden xl:inline-block text-[10px] font-mono text-[#777777] border border-white/10 rounded-full px-1.5 py-0.5">
-                  ⌘K
-                </span>
-              </button>
-
-              {/* Wishlist Link */}
+              {/* Wishlist */}
               <Link
                 href="/wishlist"
                 aria-label={`Wishlist with ${wishlistCount} items`}
-                className="relative p-2 sm:p-2.5 text-[#cccccc] hover:text-[#c9a227] hover:bg-white/10 rounded-full transition-all focus:outline-none"
+                className="relative p-1.5 text-white hover:text-white/80 transition-colors"
               >
-                <Heart className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+                <Heart className="w-5 h-5" />
                 {wishlistCount > 0 && (
-                  <span className="absolute top-0.5 right-0.5 flex items-center justify-center min-w-[16px] h-[16px] text-[9px] font-bold text-black bg-[#c9a227] rounded-full px-1 shadow-sm">
+                  <span className="absolute -top-1 -right-1.5 flex items-center justify-center min-w-[17px] h-[17px] text-[10px] font-bold bg-white text-[#3b0305] rounded-full px-1 shadow-sm">
                     {wishlistCount}
                   </span>
                 )}
@@ -318,353 +227,183 @@ export function Navbar() {
 
               {/* Cart Drawer Trigger */}
               <button
+                type="button"
                 onClick={toggleCart}
-                aria-label={`Shopping bag with ${cartCount} items`}
-                className="relative p-2 sm:p-2.5 text-[#f8f8f6] hover:text-[#c9a227] hover:bg-white/10 rounded-full transition-all focus:outline-none flex items-center cursor-pointer"
+                aria-label={`Shopping cart with ${cartCount} items`}
+                className="relative p-1.5 text-white hover:text-white/80 transition-colors cursor-pointer"
               >
-                <ShoppingBag className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+                <ShoppingCart className="w-5 h-5" />
                 {cartCount > 0 && (
-                  <span className="absolute top-0.5 right-0.5 flex items-center justify-center min-w-[16px] h-[16px] text-[9px] font-bold text-black bg-[#e5c76b] rounded-full px-1 shadow-sm animate-pulse-glow">
+                  <span className="absolute -top-1 -right-1.5 flex items-center justify-center min-w-[17px] h-[17px] text-[10px] font-bold bg-[#e11d2e] text-white rounded-full px-1 shadow-sm">
                     {cartCount}
                   </span>
                 )}
               </button>
 
-              {/* Glowing Pill CTA Button (Matches reference image) */}
-              <Link
-                href="/products"
-                className="hidden sm:inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 rounded-full font-bold text-xs uppercase tracking-wider bg-gradient-to-r from-[#c9a227] via-[#e5c76b] to-[#c9a227] text-black hover:shadow-[0_0_22px_rgba(201,162,39,0.55)] hover:scale-105 active:scale-95 transition-all shadow-md"
-              >
-                <span>Shop Now</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-
-              {/* Mobile Hamburger Trigger */}
+              {/* Language / Country indicator matching reference right-most item */}
               <button
-                onClick={() => setMobileMenuOpen(true)}
-                aria-label="Open mobile navigation menu"
-                className="lg:hidden p-2 text-[#cccccc] hover:text-[#c9a227] hover:bg-white/10 rounded-full transition-colors focus:outline-none ml-1 cursor-pointer"
+                type="button"
+                onClick={() => setLangLabel((prev) => (prev === "EN" ? "BN" : "EN"))}
+                title="Store Language / Currency (BDT)"
+                className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-white/95 hover:text-white transition-colors cursor-pointer pl-1"
               >
-                <Menu className="w-5 h-5" />
+                <span className="w-4 h-4 rounded-full bg-[#006a4e] border border-white/40 flex items-center justify-center overflow-hidden flex-shrink-0">
+                  <span className="w-2 h-2 rounded-full bg-[#f42a41]" />
+                </span>
+                <span>{langLabel}</span>
+                <ChevronDown className="w-3 h-3 text-white/75" />
               </button>
             </div>
           </div>
+
+          {/* Mobile Search Bar Row inside Maroon Header */}
+          <form
+            onSubmit={handleSearchSubmit}
+            className="mt-2.5 md:hidden relative flex items-center"
+          >
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search products..."
+              aria-label="Search products"
+              className="w-full h-9 rounded-full bg-white text-neutral-900 placeholder-neutral-400 pl-4 pr-10 text-xs focus:outline-none"
+            />
+            <button
+              type="submit"
+              aria-label="Submit search"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center text-neutral-700"
+            >
+              <Search className="w-3.5 h-3.5" />
+            </button>
+          </form>
         </div>
 
-        {/* Full-Width Desktop Collections Mega-Menu Submenu with Images */}
-        {collectionsOpen && (
-          <div
-            className="hidden lg:block absolute top-full left-3 right-3 sm:left-6 sm:right-6 lg:left-8 lg:right-8 mt-3 bg-[#0d0d0d] border-2 border-[#c9a227]/40 rounded-3xl p-6 sm:p-7 shadow-[0_30px_90px_rgba(0,0,0,0.98),0_0_50px_rgba(201,162,39,0.22)] animate-in fade-in slide-in-from-top-2 duration-200 z-50 overflow-hidden"
-            onMouseEnter={handleMouseEnter}
-            onMouseLeave={handleMouseLeave}
+        {/* Hairline Divider inside Maroon Header */}
+        <div className="hidden lg:block border-t border-white/15 bg-[#330204]">
+          <nav
+            aria-label="Category Navigation"
+            className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 overflow-x-auto no-scrollbar py-2.5"
           >
-            {/* Top Bar inside Mega-Menu */}
-            <div className="flex items-center justify-between pb-4 mb-5 border-b border-white/15">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-[#c9a227]/20 border border-[#c9a227]/50 text-[#e5c76b] shadow-sm">
-                  <Layers className="w-4.5 h-4.5" />
-                </div>
-                <div>
-                  <h3 className="font-serif font-bold text-lg tracking-wide text-white flex items-center gap-2">
-                    <span>ARVYNO Atelier Categories</span>
-                    <span className="text-[10px] uppercase font-mono tracking-widest px-2.5 py-0.5 rounded-full bg-[#c9a227]/15 text-[#e5c76b] border border-[#c9a227]/30 font-semibold">
-                      Curated Drops
-                    </span>
-                  </h3>
-                  <p className="text-xs text-[#a0a0a0] pt-0.5">
-                    100% soft cotton 220+ GSM, 350+ GSM fleece hoodies, artisanal acid wash, and interlock baggy pants.
-                  </p>
-                </div>
-              </div>
+            {NAV_LINKS.map((link) => {
+              const isActive =
+                link.href === "/"
+                  ? pathname === "/"
+                  : pathname === link.href ||
+                    (link.href !== "/products" &&
+                      !link.href.includes("?") &&
+                      pathname.startsWith(link.href));
 
-              <div className="flex items-center gap-3">
+              return (
                 <Link
-                  href="/products"
-                  onClick={() => setCollectionsOpen(false)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#c9a227] via-[#e5c76b] to-[#c9a227] text-black font-extrabold text-xs uppercase tracking-wider hover:shadow-[0_0_25px_rgba(201,162,39,0.6)] hover:scale-105 active:scale-95 transition-all shadow-md"
+                  key={link.name}
+                  href={link.href}
+                  className={`text-[11px] xl:text-xs uppercase tracking-wider whitespace-nowrap transition-colors pb-0.5 border-b-2 ${
+                    isActive
+                      ? "text-white font-bold border-white"
+                      : "text-white/85 hover:text-white font-medium border-transparent hover:border-white/40"
+                  }`}
                 >
-                  <span>Shop Full Catalog (13 Items)</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  {link.name}
                 </Link>
-              </div>
-            </div>
-
-            {/* 3-Column Full Width Grid with Left Info & Right Smallest Image Thumbnail */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {COLLECTION_ITEMS.map((item) => {
-                const isActive = pathname === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setCollectionsOpen(false)}
-                    className={`group relative p-4 rounded-2xl border transition-all duration-300 flex items-center justify-between gap-4 ${isActive
-                      ? "bg-[#1f1b12] border-[#c9a227] ring-1 ring-[#c9a227]/60 shadow-[0_0_25px_rgba(201,162,39,0.25)]"
-                      : "bg-[#161616] hover:bg-[#202020] border-[#2c2c2c] hover:border-[#c9a227]/80 hover:shadow-[0_10px_30px_rgba(0,0,0,0.85),0_0_20px_rgba(201,162,39,0.2)] hover:-translate-y-0.5"
-                      }`}
-                  >
-                    {/* Left Side: Category Name, Tagline, Price & Badges */}
-                    <div className="flex-1 min-w-0 flex flex-col justify-between space-y-2">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="p-1 rounded-md bg-[#c9a227]/15 text-[#e5c76b] border border-[#c9a227]/30 flex-shrink-0">
-                            {item.icon}
-                          </span>
-                          <h4 className="text-sm font-bold text-white group-hover:text-[#f3d37a] transition-colors truncate">
-                            {item.name}
-                          </h4>
-                        </div>
-                        <p className="text-xs text-[#a8a8a8] group-hover:text-[#dddddd] line-clamp-1 leading-relaxed">
-                          {item.tagline}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center flex-wrap gap-2 pt-1">
-                        <span className="text-xs font-mono font-extrabold text-black bg-[#c9a227] group-hover:bg-[#e5c76b] px-2.5 py-0.5 rounded-md shadow-sm transition-colors">
-                          {item.price}
-                        </span>
-                        {item.badge && (
-                          <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-white/10 text-[#d4d4d4] border border-white/15">
-                            {item.badge}
-                          </span>
-                        )}
-                        <span className="text-[10px] text-[#888888] font-medium ml-auto hidden sm:inline">
-                          {item.itemCount}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Right Side: Smallest Category Image Thumbnail */}
-                    <div className="relative w-20 h-20 sm:w-22 sm:h-22 rounded-2xl overflow-hidden flex-shrink-0 bg-black border border-[#383838] group-hover:border-[#c9a227] shadow-lg transition-colors">
-                      <Image
-                        src={item.image}
-                        alt={item.name}
-                        fill
-                        sizes="90px"
-                        className="object-cover object-center group-hover:scale-110 transition-transform duration-500 ease-out"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-40 group-hover:opacity-10 transition-opacity" />
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-
-            {/* Bottom Horizontal Info Bar */}
-            <div className="mt-5 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs text-[#999999]">
-              <div className="flex items-center gap-4 flex-wrap">
-                <span className="flex items-center gap-1.5 text-[#e0e0e0] font-medium">
-                  <Sparkles className="w-3.5 h-3.5 text-[#c9a227]" /> 100% Quality Checked Product
-                </span>
-                <span className="hidden md:inline text-white/20">•</span>
-                <span className="flex items-center gap-1.5 text-[#e0e0e0] font-medium">
-                  <Flame className="w-3.5 h-3.5 text-[#c9a227]" /> Bangladesh Weather Friendly
-                </span>
-                <span className="hidden md:inline text-white/20">•</span>
-                <span className="text-[#e5c76b] font-semibold">
-                  Concierge Helpline: {BRAND.contact.phone}
-                </span>
-              </div>
-
-              <span className="text-[#c9a227] font-bold tracking-wider uppercase text-[11px] bg-[#c9a227]/10 px-3 py-1 rounded-full border border-[#c9a227]/30">
-                Cash on Delivery Nationwide
-              </span>
-            </div>
-          </div>
-        )}
+              );
+            })}
+          </nav>
+        </div>
       </header>
 
-      {/* Mobile Navigation Drawer */}
+      {/* Mobile Navigation Drawer (Clean Light Drawer with Maroon Brand Bar) */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          {/* Backdrop */}
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
           <div
-            className="fixed inset-0 bg-black/85 backdrop-blur-md transition-opacity"
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
 
-          {/* Drawer Content */}
-          <div className="fixed inset-y-0 left-0 max-w-xs w-full bg-[#0c0c0c] p-6 flex flex-col justify-between shadow-2xl border-r border-[#262626] animate-in slide-in-from-left duration-300">
+          <div className="fixed inset-y-0 left-0 max-w-xs w-full bg-white text-neutral-900 flex flex-col justify-between shadow-2xl animate-in slide-in-from-left duration-250 overflow-y-auto">
             <div>
-              {/* Header inside drawer */}
-              <div className="flex items-center justify-between pb-6 border-b border-[#222222]">
-                <div className="flex items-center gap-3">
-                  <div className="relative w-9 h-9 rounded-full border border-[#c9a227]/40 overflow-hidden bg-black">
-                    <Image
-                      src="/images/logo/arvyno-logo.png"
-                      alt="ARVYNO"
-                      fill
-                      className="object-cover"
-                    />
-                  </div>
-                  <div>
-                    <p className="font-serif text-base font-bold tracking-[0.2em] text-[#f8f8f6]">
-                      ARVYNO
-                    </p>
-                    <p className="text-[8px] tracking-[0.25em] text-[#c9a227]">
-                      WEAR YOUR IDENTITY
-                    </p>
-                  </div>
-                </div>
+              {/* Maroon Top Header inside Drawer */}
+              <div className="bg-[#3b0305] text-white px-5 py-4 flex items-center justify-between">
+                <BrandLogo size="sm" />
                 <button
+                  type="button"
                   onClick={() => setMobileMenuOpen(false)}
                   aria-label="Close navigation menu"
-                  className="p-2 text-[#888888] hover:text-[#f8f8f6] rounded-full hover:bg-[#1f1f1f]"
+                  className="p-1.5 text-white/80 hover:text-white rounded-full hover:bg-white/10 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              {/* Navigation Links */}
-              <nav className="py-6 space-y-2">
-                <Link
-                  href="/"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold tracking-wider uppercase transition-all ${isHomeActive
-                    ? "bg-gradient-to-r from-[#c9a227] to-[#e5c76b] text-black font-bold shadow-md"
-                    : "text-[#cccccc] hover:bg-[#1a1a1a] hover:text-[#ffffff]"
-                    }`}
-                >
-                  <span>Home</span>
-                  <ChevronRight className="w-4 h-4 opacity-70" />
-                </Link>
-
-                {/* Vertical Submenu Accordion for Collections */}
-                <div className="space-y-1">
-                  <button
-                    type="button"
-                    onClick={() => setMobileCollectionsOpen((prev) => !prev)}
-                    className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold tracking-wider uppercase transition-all ${isCollectionsActive && !isHomeActive
-                      ? "bg-white/10 text-[#e5c76b] border border-[#c9a227]/30"
-                      : "text-[#cccccc] hover:bg-[#1a1a1a] hover:text-[#ffffff]"
+              {/* Quick Navigation Links */}
+              <nav className="p-4 space-y-1">
+                {NAV_LINKS.map((link) => {
+                  const isActive = pathname === link.href;
+                  return (
+                    <Link
+                      key={link.name}
+                      href={link.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={`flex items-center justify-between px-3.5 py-2.5 rounded-md text-xs font-semibold uppercase tracking-wider transition-colors ${
+                        isActive
+                          ? "bg-[#3b0305] text-white"
+                          : "text-neutral-700 hover:bg-neutral-100 hover:text-[#3b0305]"
                       }`}
-                  >
-                    <span className="flex items-center gap-2">
-                      <Layers className="w-3.5 h-3.5 text-[#c9a227]" />
-                      <span>Collections & Categories</span>
-                    </span>
-                    <ChevronDown
-                      className={`w-3.5 h-3.5 transition-transform duration-200 text-[#888888] ${mobileCollectionsOpen ? "rotate-180 text-[#c9a227]" : ""
-                        }`}
-                    />
-                  </button>
-
-                  {/* Mobile Vertical List with Left Info & Right Smallest Image Thumbnail */}
-                  {mobileCollectionsOpen && (
-                    <div className="pt-2 pb-1 space-y-2 animate-in fade-in slide-in-from-top-1 duration-200">
-                      <div className="flex flex-col space-y-2">
-                        {COLLECTION_ITEMS.map((item) => {
-                          const isActive = pathname === item.href;
-                          return (
-                            <Link
-                              key={item.href}
-                              href={item.href}
-                              onClick={() => setMobileMenuOpen(false)}
-                              className={`p-2.5 rounded-xl border transition-all flex items-center justify-between gap-3 bg-[#141414] ${isActive
-                                ? "bg-[#c9a227]/15 border-[#c9a227]"
-                                : "border-white/10 hover:border-white/25"
-                                }`}
-                            >
-                              <div className="flex-1 min-w-0 space-y-1">
-                                <p className="text-xs font-bold text-[#f8f8f6] group-hover:text-[#e5c76b] truncate">
-                                  {item.name}
-                                </p>
-                                <p className="text-[10px] text-[#777777] truncate">
-                                  {item.tagline}
-                                </p>
-                                <div className="flex items-center gap-1.5 pt-0.5">
-                                  <span className="text-[10px] font-mono font-bold text-[#e5c76b]">
-                                    {item.price}
-                                  </span>
-                                  {item.badge && (
-                                    <span className="text-[7px] font-bold uppercase px-1.5 py-0.2 rounded-full bg-[#c9a227]/15 text-[#e5c76b]">
-                                      {item.badge}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-
-                              <div className="relative w-14 h-14 rounded-lg overflow-hidden flex-shrink-0 bg-black border border-white/10">
-                                <Image
-                                  src={item.image}
-                                  alt={item.name}
-                                  fill
-                                  sizes="56px"
-                                  className="object-cover"
-                                />
-                              </div>
-                            </Link>
-                          );
-                        })}
-                      </div>
-
-                      <Link
-                        href="/products"
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-white/[0.04] hover:bg-[#c9a227] hover:text-black text-[#e5c76b] text-xs font-bold uppercase tracking-wider transition-all"
-                      >
-                        <span>View All 13 Items</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                    </div>
-                  )}
-                </div>
-
-                <Link
-                  href="/about"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold tracking-wider uppercase transition-all ${isAboutActive
-                    ? "bg-gradient-to-r from-[#c9a227] to-[#e5c76b] text-black font-bold shadow-md"
-                    : "text-[#cccccc] hover:bg-[#1a1a1a] hover:text-[#ffffff]"
-                    }`}
-                >
-                  <span>About Atelier</span>
-                  <ChevronRight className="w-4 h-4 opacity-70" />
-                </Link>
-
-                <Link
-                  href="/contact"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold tracking-wider uppercase transition-all ${isContactActive
-                    ? "bg-gradient-to-r from-[#c9a227] to-[#e5c76b] text-black font-bold shadow-md"
-                    : "text-[#cccccc] hover:bg-[#1a1a1a] hover:text-[#ffffff]"
-                    }`}
-                >
-                  <span>Contact Concierge</span>
-                  <ChevronRight className="w-4 h-4 opacity-70" />
-                </Link>
+                    >
+                      <span>{link.name}</span>
+                      <ChevronRight className="w-4 h-4 opacity-60" />
+                    </Link>
+                  );
+                })}
               </nav>
 
-              {/* Extra Category Shortcuts */}
-              <div className="pt-4 border-t border-[#222222] space-y-2">
-                <p className="text-[10px] uppercase tracking-widest text-[#777777] px-3 font-semibold">
-                  Exclusive Drops
+              {/* Featured Category Thumbnails */}
+              <div className="px-4 pt-2 pb-4 border-t border-gray-100 space-y-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 px-1 pt-2">
+                  Shop By Category
                 </p>
-                <Link
-                  href="/categories/new-arrivals"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-2 px-3 py-2 text-xs text-[#e5c76b] hover:text-[#ffffff]"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-[#c9a227]" />
-                  <span>Autumn/Winter 2026 Collection</span>
-                </Link>
+                <div className="grid grid-cols-2 gap-2">
+                  {CATEGORIES.slice(0, 4).map((cat) => (
+                    <Link
+                      key={cat.id}
+                      href={`/categories/${cat.slug}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center gap-2 p-2 rounded-md border border-gray-200 hover:border-[#3b0305] transition-colors bg-neutral-50"
+                    >
+                      <div className="relative w-9 h-9 rounded overflow-hidden flex-shrink-0 bg-white">
+                        <Image
+                          src={cat.image}
+                          alt={cat.name}
+                          fill
+                          sizes="36px"
+                          className="object-cover"
+                        />
+                      </div>
+                      <span className="text-[11px] font-semibold text-neutral-800 line-clamp-2 leading-tight">
+                        {cat.name}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
               </div>
             </div>
 
-            {/* Bottom Support Contact */}
-            <div className="pt-6 border-t border-[#222222] text-xs text-[#888888] space-y-3">
+            {/* Bottom Contact & Shop CTA */}
+            <div className="p-4 border-t border-gray-200 bg-neutral-50 space-y-3">
               <Link
                 href="/products"
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-full py-3 rounded-full bg-gradient-to-r from-[#c9a227] via-[#e5c76b] to-[#c9a227] text-black font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 shadow-lg"
+                className="w-full py-3 rounded-md bg-[#3b0305] hover:bg-[#52080b] text-white font-bold text-xs uppercase tracking-widest flex items-center justify-center gap-2 transition-colors"
               >
-                <span>Shop Entire Drop</span>
+                <span>Shop All Products</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
-              <div className="space-y-1 text-center">
-                <p className="text-[#f8f8f6] font-medium">Customer Hotline: {BRAND.contact.phone}</p>
-                <p className="text-[10px] text-[#c9a227] tracking-wider uppercase">
+              <div className="text-center text-xs text-neutral-600 space-y-0.5">
+                <p className="font-semibold text-neutral-900">
+                  Call Us: {BRAND.contact.phoneDisplay}
+                </p>
+                <p className="text-[11px] text-[#3b0305] font-medium">
                   Cash on Delivery Nationwide
                 </p>
               </div>

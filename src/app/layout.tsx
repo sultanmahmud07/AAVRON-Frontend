@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, Cinzel } from "next/font/google";
+import { Plus_Jakarta_Sans, Oswald } from "next/font/google";
 import "./globals.css";
-import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { CartDrawer } from "@/components/cart/cart-drawer";
 import { SearchOverlay } from "@/components/search/search-overlay";
+import { FloatingActions } from "@/components/common/floating-actions";
 import { Providers } from "@/components/providers";
 import { OrganizationJsonLd, WebSiteJsonLd } from "@/components/common/json-ld";
 import { MetaPixel } from "@/components/analytics/meta-pixel";
@@ -13,21 +13,21 @@ import { GoogleTagManager } from "@/components/analytics/google-tag-manager";
 import { GoogleAnalytics } from "@/components/analytics/google-analytics";
 
 const jakartaSans = Plus_Jakarta_Sans({
-  variable: "--font-sans",
+  variable: "--font-jakarta",
   subsets: ["latin"],
   display: "swap",
-  weight: ["300", "400", "500", "600", "700"],
+  weight: ["300", "400", "500", "600", "700", "800"],
 });
 
-const cinzel = Cinzel({
-  variable: "--font-serif",
+const oswald = Oswald({
+  variable: "--font-oswald",
   subsets: ["latin"],
   display: "swap",
-  weight: ["400", "600", "700", "800"],
+  weight: ["500", "600", "700"],
 });
 
 export const viewport: Viewport = {
-  themeColor: "#080808",
+  themeColor: "#3b0305",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -36,21 +36,20 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.arvynobd.com"),
   title: {
-    default: "ARVYNO — Wear Your Identity | Luxury Fashion & Essentials",
+    default: "ARVYNO — Wear Your Identity | Premium Apparel & Streetwear",
     template: "%s | ARVYNO",
   },
   description:
-    "ARVYNO is a luxury fashion house offering premium minimalist t-shirts, tailored shirts, and contemporary essentials. Crafted with precision for those who dress with purpose.",
+    "ARVYNO offers premium drop shoulder tees, heavyweight hoodies, acid wash collections, and baggy pants. Crafted with precision for those who dress with purpose.",
   keywords: [
     "ARVYNO",
     "ARVYNO Fashion",
     "ARVYNO BD",
-    "Luxury Fashion",
+    "Streetwear Bangladesh",
     "Wear Your Identity",
-    "Premium T-Shirts Bangladesh",
-    "Men's Designer Shirts",
-    "Luxury Clothing Brand",
-    "Minimalist Fashion Dhaka",
+    "Drop Shoulder T-Shirts Bangladesh",
+    "Heavyweight Hoodies BD",
+    "Baggy Pants Bangladesh",
     "Cash on Delivery Bangladesh Clothing",
   ],
   authors: [{ name: "ARVYNO" }],
@@ -70,7 +69,7 @@ export const metadata: Metadata = {
     url: "https://www.arvynobd.com",
     title: "ARVYNO — Wear Your Identity",
     description:
-      "Premium essentials and luxury apparel designed for those who dress with purpose. Free delivery nationwide over ৳3,000.",
+      "Premium essentials and streetwear apparel designed for those who dress with purpose. Free delivery nationwide over ৳3,000.",
     siteName: "ARVYNO",
     images: [
       {
@@ -84,7 +83,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "ARVYNO — Wear Your Identity",
-    description: "Premium fashion essentials crafted with luxury precision.",
+    description: "Premium fashion essentials crafted with precision.",
     images: ["/images/banners/hero-banner.png"],
   },
   icons: {
@@ -108,9 +107,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${jakartaSans.variable} ${cinzel.variable} scroll-smooth antialiased dark`}
+      className={`${jakartaSans.variable} ${oswald.variable} scroll-smooth antialiased`}
     >
-      <body className="min-h-screen bg-[#080808] text-[#F8F8F6] font-sans flex flex-col selection:bg-[#C9A227] selection:text-[#000000]">
+      <body className="min-h-screen bg-white text-neutral-900 font-sans flex flex-col selection:bg-[#3b0305] selection:text-white">
         {/* Analytics & Tracking (Meta Pixel, Google Tag Manager & Google Analytics) */}
         <MetaPixel />
         <GoogleTagManager />
@@ -119,12 +118,12 @@ export default function RootLayout({
         <Providers>
           <OrganizationJsonLd />
           <WebSiteJsonLd />
-          <AnnouncementBar />
           <Navbar />
-          <main className="flex-1 w-full">{children}</main>
+          <main className="flex-1 w-full bg-white">{children}</main>
           <Footer />
           <CartDrawer />
           <SearchOverlay />
+          <FloatingActions />
         </Providers>
       </body>
     </html>

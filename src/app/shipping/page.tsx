@@ -11,85 +11,88 @@ export const metadata: Metadata = {
 
 export default function ShippingPage() {
   return (
-    <div className="min-h-screen bg-[#080808] pb-24">
-      <div className="bg-[#0e0e0e] border-b border-[#1c1c1c] py-12">
+    <div className="min-h-screen bg-[#fafafa] pb-20">
+      <div className="bg-white border-b border-gray-200 py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <Breadcrumb items={[{ label: "Shipping & Delivery" }]} />
-          <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#f8f8f6] mt-3">
-            Shipping & Delivery
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-neutral-900 mt-2">
+            Shipping &amp; Delivery
           </h1>
-          <p className="text-xs sm:text-sm text-[#888888] mt-1.5 max-w-xl">
-            Reliable, tracked, and insured doorstep delivery across Bangladesh.
+          <p className="text-xs sm:text-sm text-neutral-600 mt-1.5 max-w-xl">
+            Reliable doorstep delivery across Bangladesh with Cash on Delivery.
           </p>
         </div>
       </div>
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 space-y-10">
-        {/* Highlight Card */}
-        <div className="p-6 rounded-2xl glass-card-gold border border-[#c9a227]/30 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 space-y-6">
+        <div className="p-6 rounded-md bg-[#3b0305] text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
           <div className="flex items-center gap-4">
-            <div className="p-3 bg-[#c9a227]/20 rounded-xl text-[#c9a227]">
+            <div className="p-3 bg-white/15 rounded-md text-white">
               <Sparkles className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="font-serif text-base font-bold text-white">
-                Complimentary Shipping Privilege
+              <h3 className="text-base font-bold text-white">
+                Free Express Delivery Privilege
               </h3>
-              <p className="text-xs text-[#a0a0a0]">
-                Enjoy Free Express Delivery anywhere in Bangladesh on orders over
-                ৳{DELIVERY_CONFIG.freeDeliveryThreshold}.
+              <p className="text-xs text-white/85">
+                Enjoy Free Delivery anywhere in Bangladesh on orders over ৳
+                {DELIVERY_CONFIG.freeDeliveryThreshold}.
               </p>
             </div>
           </div>
         </div>
 
-        {/* Rates & Zones Table */}
-        <div className="glass-card rounded-2xl p-6 sm:p-8 border border-[#242424] space-y-6">
-          <h2 className="font-serif text-xl font-bold text-white">
-            Delivery Zones & Rates
+        <div className="bg-white rounded-md p-6 sm:p-8 border border-gray-200 space-y-6 shadow-xs">
+          <h2 className="text-xl font-bold text-neutral-900">
+            Delivery Zones &amp; Rates
           </h2>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <div className="p-5 rounded-xl bg-[#141414] border border-[#282828] space-y-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div className="p-5 rounded-md bg-neutral-50 border border-gray-200 space-y-2">
               <div className="flex justify-between items-center">
-                <h3 className="text-sm font-bold text-white">Inside Dhaka City</h3>
-                <span className="text-xs font-bold text-[#e5c76b]">৳80</span>
+                <h3 className="text-sm font-bold text-neutral-900">
+                  Inside Dhaka City
+                </h3>
+                <span className="text-xs font-bold text-[#3b0305]">৳80</span>
               </div>
-              <p className="text-xs text-[#888888] flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-[#c9a227]" />
+              <p className="text-xs text-neutral-600 flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-[#3b0305]" />
                 Estimated: {DELIVERY_CONFIG.estimatedDhaka}
               </p>
-              <p className="text-[11px] text-[#777777] pt-1">
+              <p className="text-[11px] text-neutral-500 pt-1">
                 Handled by our dedicated priority courier riders.
               </p>
             </div>
 
-            <div className="p-5 rounded-xl bg-[#141414] border border-[#282828] space-y-2">
+            <div className="p-5 rounded-md bg-neutral-50 border border-gray-200 space-y-2">
               <div className="flex justify-between items-center">
-                <h3 className="text-sm font-bold text-white">Outside Dhaka (All BD)</h3>
-                <span className="text-xs font-bold text-[#e5c76b]">৳150</span>
+                <h3 className="text-sm font-bold text-neutral-900">
+                  Outside Dhaka (All BD)
+                </h3>
+                <span className="text-xs font-bold text-[#3b0305]">৳150</span>
               </div>
-              <p className="text-xs text-[#888888] flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-[#c9a227]" />
+              <p className="text-xs text-neutral-600 flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-[#3b0305]" />
                 Estimated: {DELIVERY_CONFIG.estimatedOutsideDhaka}
               </p>
-              <p className="text-[11px] text-[#777777] pt-1">
-                Doorstep delivery to all 64 districts via premium courier partners.
+              <p className="text-[11px] text-neutral-500 pt-1">
+                Doorstep delivery to all 64 districts via trusted courier partners.
               </p>
             </div>
           </div>
 
-          <div className="space-y-4 pt-4 border-t border-[#202020] text-xs text-[#a0a0a0] leading-relaxed">
-            <h3 className="text-sm font-bold text-white">Order Processing & Dispatch</h3>
+          <div className="space-y-3 pt-4 border-t border-gray-200 text-xs text-neutral-600 leading-relaxed">
+            <h3 className="text-sm font-bold text-neutral-900">
+              Order Processing &amp; Dispatch
+            </h3>
             <p>
               All orders placed before 3:00 PM (Bangladesh Standard Time) are
               processed and packaged on the same business day following phone
-              verification by our concierge.
+              verification.
             </p>
             <p>
-              Each garment is individually steam-pressed, folded in tissue, and
-              sealed in our custom matte black ARVYNO luxury packaging box to
-              guarantee pristine condition upon arrival.
+              Each garment is quality checked and carefully packaged before
+              handing off to our courier partners.
             </p>
           </div>
         </div>
