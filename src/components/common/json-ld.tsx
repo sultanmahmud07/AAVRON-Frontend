@@ -66,12 +66,12 @@ export function ProductJsonLd({ product }: { product: Product }) {
     image: product.images.map((img) =>
       img.startsWith("http") ? img : `${BRAND.siteUrl}${img}`
     ),
-    description: product.description,
-    sku: product.id,
-    mpn: product.id,
+    description: product.metaDescription || product.description,
+    sku: product.sku || product.id,
+    mpn: product.sku || product.id,
     brand: {
       "@type": "Brand",
-      name: BRAND.name,
+      name: product.brandName || BRAND.name,
     },
     offers: {
       "@type": "Offer",

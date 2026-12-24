@@ -28,26 +28,42 @@ export async function generateMetadata({
     return { title: "Product Not Found" };
   }
 
+  const metaTitle = product.metaTitle || `${product.name} | ARVYNO`;
+  const metaDescription = product.metaDescription || product.description || product.shortDescription;
+  const ogTitle = product.ogTitle || `${product.name} — ARVYNO`;
+  const ogDescription = product.ogDescription || metaDescription;
+  const ogImage = product.ogImage || product.images[0];
+  const imageAlt = product.imageAltText || product.name;
+
   return {
-    title: `${product.name} | ARVYNO`,
-    description: product.description,
+    title: metaTitle,
+    description: metaDescription,
+    ...(product.metaKeywords && product.metaKeywords.length > 0
+      ? { keywords: product.metaKeywords }
+      : {}),
+    ...(product.canonicalUrl
+      ? { alternates: { canonical: product.canonicalUrl } }
+      : {}),
+    ...(product.noIndex ? { robots: { index: false, follow: false } } : {}),
     openGraph: {
-      title: `${product.name} — ARVYNO`,
-      description: product.description,
-      images: [
-        {
-          url: product.images[0],
-          width: 1200,
-          height: 630,
-          alt: product.name,
-        },
-      ],
+      title: ogTitle,
+      description: ogDescription,
+      images: ogImage
+        ? [
+            {
+              url: ogImage,
+              width: 1200,
+              height: 630,
+              alt: imageAlt,
+            },
+          ]
+        : undefined,
     },
     twitter: {
       card: "summary_large_image",
-      title: `${product.name} | ARVYNO`,
-      description: product.shortDescription,
-      images: [product.images[0]],
+      title: ogTitle,
+      description: product.shortDescription || metaDescription,
+      images: ogImage ? [ogImage] : undefined,
     },
   };
 }

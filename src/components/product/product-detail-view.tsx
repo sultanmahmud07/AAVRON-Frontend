@@ -88,6 +88,30 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
     product.categorySlug === "hoodies" ||
     product.category.toLowerCase().includes("hoodie");
 
+  const catText = `${product.categorySlug} ${product.category}`.toLowerCase();
+  const isApparelCategory = [
+    "t-shirt",
+    "tee",
+    "shirt",
+    "hoodie",
+    "pant",
+    "baggy",
+    "drop-shoulder",
+    "acid-wash",
+    "jacket",
+    "polo",
+    "panjabi",
+    "kurta",
+    "apparel",
+    "clothing",
+    "womenswear",
+  ].some((k) => catText.includes(k));
+  const isFootwearCategory = ["shoe", "sneaker", "footwear", "boot", "sandal", "loafer"].some(
+    (k) => catText.includes(k)
+  );
+  const showSizeGuide = isApparelCategory || isFootwearCategory;
+  const careLabel = isApparelCategory ? "Fabric & Care" : "Care & Usage";
+
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!imageContainerRef.current) return;
     const rect = imageContainerRef.current.getBoundingClientRect();
@@ -281,22 +305,32 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
             <div className="p-3.5 rounded-md bg-neutral-50 border border-gray-200 text-center space-y-1">
               <Award className="w-4 h-4 text-[#3b0305] mx-auto" />
               <p className="text-xs font-bold text-neutral-900">
-                {isBaggyProduct ? "Interlock Knit" : isHoodieProduct ? "350+ GSM" : "220+ GSM"}
+                {isBaggyProduct
+                  ? "Interlock Knit"
+                  : isHoodieProduct
+                    ? "350+ GSM"
+                    : isApparelCategory
+                      ? "220+ GSM"
+                      : product.brandName || "Authentic Quality"}
               </p>
               <p className="text-[10px] text-neutral-500 uppercase tracking-wider">
                 {isBaggyProduct
                   ? "Breathable Fabric"
                   : isHoodieProduct
                     ? "Cotton Fleece"
-                    : "100% Soft Cotton"}
+                    : isApparelCategory
+                      ? "100% Soft Cotton"
+                      : "Verified Genuine"}
               </p>
             </div>
 
             <div className="p-3.5 rounded-md bg-neutral-50 border border-gray-200 text-center space-y-1">
               <Layers className="w-4 h-4 text-[#3b0305] mx-auto" />
-              <p className="text-xs font-bold text-neutral-900">Export Quality</p>
+              <p className="text-xs font-bold text-neutral-900">
+                {product.warrantyPeriod ? product.warrantyPeriod : "Export Quality"}
+              </p>
               <p className="text-[10px] text-neutral-500 uppercase tracking-wider">
-                100% QC Checked
+                {product.warrantyPeriod ? "Warranty Support" : "100% QC Checked"}
               </p>
             </div>
 
@@ -373,67 +407,73 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
           </p>
 
           {/* Color Swatch Selection */}
-          <div className="space-y-2 pt-3 border-t border-gray-200">
-            <div className="text-xs">
-              <span className="text-neutral-500 font-semibold uppercase tracking-wider">
-                Color:{" "}
-                <span className="text-neutral-900 font-bold">{selectedColor}</span>
-              </span>
+          {product.colors && product.colors.length > 0 && (
+            <div className="space-y-2 pt-3 border-t border-gray-200">
+              <div className="text-xs">
+                <span className="text-neutral-500 font-semibold uppercase tracking-wider">
+                  Color:{" "}
+                  <span className="text-neutral-900 font-bold">{selectedColor}</span>
+                </span>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                {product.colors.map((c) => (
+                  <button
+                    key={c.name}
+                    type="button"
+                    onClick={() => setSelectedColor(c.name)}
+                    className={`flex items-center gap-2 px-3 py-1.5 rounded border text-xs font-medium transition-all cursor-pointer ${selectedColor === c.name
+                      ? "bg-[#3b0305]/5 text-[#3b0305] border-[#3b0305] ring-1 ring-[#3b0305] font-semibold"
+                      : "bg-white text-neutral-700 border-gray-300 hover:border-gray-500"
+                      }`}
+                  >
+                    <span
+                      className="w-3.5 h-3.5 rounded-full border border-gray-300"
+                      style={{ backgroundColor: c.hex }}
+                    />
+                    <span>{c.name}</span>
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              {product.colors.map((c) => (
-                <button
-                  key={c.name}
-                  type="button"
-                  onClick={() => setSelectedColor(c.name)}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded border text-xs font-medium transition-all cursor-pointer ${selectedColor === c.name
-                    ? "bg-[#3b0305]/5 text-[#3b0305] border-[#3b0305] ring-1 ring-[#3b0305] font-semibold"
-                    : "bg-white text-neutral-700 border-gray-300 hover:border-gray-500"
-                    }`}
-                >
-                  <span
-                    className="w-3.5 h-3.5 rounded-full border border-gray-300"
-                    style={{ backgroundColor: c.hex }}
-                  />
-                  <span>{c.name}</span>
-                </button>
-              ))}
-            </div>
-          </div>
+          )}
 
-          {/* Size Selection */}
-          <div className="space-y-2 pt-3 border-t border-gray-200">
-            <div className="flex justify-between items-center text-xs">
-              <span className="text-neutral-500 font-semibold uppercase tracking-wider">
-                Select Size:{" "}
-                <span className="text-neutral-900 font-bold">{selectedSize}</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => setSizeGuideOpen(true)}
-                className="flex items-center gap-1 text-[#3b0305] hover:underline font-semibold cursor-pointer"
-              >
-                <Ruler className="w-3.5 h-3.5" />
-                <span>Size Guide</span>
-              </button>
-            </div>
+          {/* Size / Option Selection */}
+          {product.sizes && product.sizes.length > 0 && (
+            <div className="space-y-2 pt-3 border-t border-gray-200">
+              <div className="flex justify-between items-center text-xs">
+                <span className="text-neutral-500 font-semibold uppercase tracking-wider">
+                  {showSizeGuide ? "Select Size" : "Select Option"}:{" "}
+                  <span className="text-neutral-900 font-bold">{selectedSize}</span>
+                </span>
+                {showSizeGuide && (
+                  <button
+                    type="button"
+                    onClick={() => setSizeGuideOpen(true)}
+                    className="flex items-center gap-1 text-[#3b0305] hover:underline font-semibold cursor-pointer"
+                  >
+                    <Ruler className="w-3.5 h-3.5" />
+                    <span>Size Guide</span>
+                  </button>
+                )}
+              </div>
 
-            <div className="grid grid-cols-5 gap-2">
-              {product.sizes.map((size) => (
-                <button
-                  key={size}
-                  type="button"
-                  onClick={() => setSelectedSize(size)}
-                  className={`py-2.5 rounded border text-xs font-bold transition-all cursor-pointer ${selectedSize === size
-                    ? "bg-[#3b0305] text-white border-[#3b0305]"
-                    : "bg-white text-neutral-800 border-gray-300 hover:border-[#3b0305] hover:text-[#3b0305]"
-                    }`}
-                >
-                  {size}
-                </button>
-              ))}
+              <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
+                {product.sizes.map((size) => (
+                  <button
+                    key={size}
+                    type="button"
+                    onClick={() => setSelectedSize(size)}
+                    className={`py-2.5 px-2 rounded border text-xs font-bold transition-all cursor-pointer truncate ${selectedSize === size
+                      ? "bg-[#3b0305] text-white border-[#3b0305]"
+                      : "bg-white text-neutral-800 border-gray-300 hover:border-[#3b0305] hover:text-[#3b0305]"
+                      }`}
+                  >
+                    {size}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Quantity & Action Buttons */}
           <div className="space-y-2.5 pt-3 border-t border-gray-200">
@@ -501,7 +541,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
             </div>
             <div className="flex items-center gap-2 p-2.5 rounded bg-neutral-50 border border-gray-200">
               <RotateCcw className="w-4 h-4 text-[#3b0305] flex-shrink-0" />
-              <span>7-Day Size Exchange</span>
+              <span>{showSizeGuide ? "7-Day Size Exchange" : "7-Day Easy Return"}</span>
             </div>
           </div>
 
@@ -521,51 +561,55 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
 
           {/* Quick Accordions */}
           <div className="space-y-2 pt-2 border-t border-gray-200">
-            <div className="border border-gray-200 rounded-md overflow-hidden bg-white">
-              <button
-                type="button"
-                onClick={() => toggleAccordion("details")}
-                className="w-full flex items-center justify-between p-3 text-xs font-bold uppercase tracking-wider text-neutral-900 cursor-pointer hover:bg-neutral-50"
-              >
-                <span>Product Specifications</span>
-                <ChevronDown
-                  className={`w-4 h-4 transition-transform duration-200 ${openAccordions.details ? "rotate-180 text-[#3b0305]" : ""
-                    }`}
-                />
-              </button>
-              {openAccordions.details && (
-                <div className="p-3 pt-0 text-xs text-neutral-600 space-y-1 border-t border-gray-100">
-                  <ul className="list-disc list-inside space-y-1 pt-2">
-                    {product.details.map((detail, idx) => (
-                      <li key={idx}>{detail}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
+            {product.details && product.details.length > 0 && (
+              <div className="border border-gray-200 rounded-md overflow-hidden bg-white">
+                <button
+                  type="button"
+                  onClick={() => toggleAccordion("details")}
+                  className="w-full flex items-center justify-between p-3 text-xs font-bold uppercase tracking-wider text-neutral-900 cursor-pointer hover:bg-neutral-50"
+                >
+                  <span>Product Specifications</span>
+                  <ChevronDown
+                    className={`w-4 h-4 transition-transform duration-200 ${openAccordions.details ? "rotate-180 text-[#3b0305]" : ""
+                      }`}
+                  />
+                </button>
+                {openAccordions.details && (
+                  <div className="p-3 pt-0 text-xs text-neutral-600 space-y-1 border-t border-gray-100">
+                    <ul className="list-disc list-inside space-y-1 pt-2">
+                      {product.details.map((detail, idx) => (
+                        <li key={idx}>{detail}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
 
-            <div className="border border-gray-200 rounded-md overflow-hidden bg-white">
-              <button
-                type="button"
-                onClick={() => toggleAccordion("fabric")}
-                className="w-full flex items-center justify-between p-3 text-xs font-bold uppercase tracking-wider text-neutral-900 cursor-pointer hover:bg-neutral-50"
-              >
-                <span>Fabric &amp; Care</span>
-                <ChevronDown
-                  className={`w-4 h-4 transition-transform duration-200 ${openAccordions.fabric ? "rotate-180 text-[#3b0305]" : ""
-                    }`}
-                />
-              </button>
-              {openAccordions.fabric && (
-                <div className="p-3 pt-0 text-xs text-neutral-600 space-y-1 border-t border-gray-100">
-                  <ul className="list-disc list-inside space-y-1 pt-2">
-                    {product.fabricCare.map((care, idx) => (
-                      <li key={idx}>{care}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
+            {product.fabricCare && product.fabricCare.length > 0 && (
+              <div className="border border-gray-200 rounded-md overflow-hidden bg-white">
+                <button
+                  type="button"
+                  onClick={() => toggleAccordion("fabric")}
+                  className="w-full flex items-center justify-between p-3 text-xs font-bold uppercase tracking-wider text-neutral-900 cursor-pointer hover:bg-neutral-50"
+                >
+                  <span>{careLabel}</span>
+                  <ChevronDown
+                    className={`w-4 h-4 transition-transform duration-200 ${openAccordions.fabric ? "rotate-180 text-[#3b0305]" : ""
+                      }`}
+                  />
+                </button>
+                {openAccordions.fabric && (
+                  <div className="p-3 pt-0 text-xs text-neutral-600 space-y-1 border-t border-gray-100">
+                    <ul className="list-disc list-inside space-y-1 pt-2">
+                      {product.fabricCare.map((care, idx) => (
+                        <li key={idx}>{care}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="border border-gray-200 rounded-md overflow-hidden bg-white">
               <button
@@ -613,26 +657,30 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
             >
               Specifications
             </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("size-guide")}
-              className={`px-3 sm:px-5 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${activeTab === "size-guide"
-                ? "bg-[#3b0305] text-white shadow-xs"
-                : "text-neutral-600 hover:text-neutral-900"
-                }`}
-            >
-              Size Chart
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("fabric-care")}
-              className={`px-3 sm:px-5 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${activeTab === "fabric-care"
-                ? "bg-[#3b0305] text-white shadow-xs"
-                : "text-neutral-600 hover:text-neutral-900"
-                }`}
-            >
-              Fabric &amp; Care
-            </button>
+            {showSizeGuide && (
+              <button
+                type="button"
+                onClick={() => setActiveTab("size-guide")}
+                className={`px-3 sm:px-5 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${activeTab === "size-guide"
+                  ? "bg-[#3b0305] text-white shadow-xs"
+                  : "text-neutral-600 hover:text-neutral-900"
+                  }`}
+              >
+                Size Chart
+              </button>
+            )}
+            {product.fabricCare && product.fabricCare.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setActiveTab("fabric-care")}
+                className={`px-3 sm:px-5 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${activeTab === "fabric-care"
+                  ? "bg-[#3b0305] text-white shadow-xs"
+                  : "text-neutral-600 hover:text-neutral-900"
+                  }`}
+              >
+                {careLabel}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setActiveTab("reviews")}
@@ -796,10 +844,10 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
             <div className="space-y-6 animate-fade-in">
               <div className="max-w-2xl space-y-1.5">
                 <p className="text-xs font-bold uppercase tracking-widest text-[#3b0305]">
-                  Garment Care
+                  {careLabel}
                 </p>
                 <h3 className="text-xl sm:text-2xl font-bold text-neutral-900">
-                  How to Care For Your ARVYNO Piece
+                  Product Care &amp; Usage Guidelines
                 </h3>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

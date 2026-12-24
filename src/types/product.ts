@@ -1,4 +1,4 @@
-export type ProductSize = "S" | "M" | "L" | "XL" | "XXL";
+export type ProductSize = string;
 
 export interface ProductColor {
   name: string;
@@ -11,6 +11,12 @@ export interface Product {
   slug: string;
   name: string;
   subtitle?: string;
+  sku?: string;
+  brandName?: string;
+  unit?: string;
+  warrantyType?: string;
+  warrantyPeriod?: string;
+  variants?: { optionName: string; salePrice?: number; quantity?: number }[];
   description: string;
   shortDescription: string;
   price: number;
@@ -30,6 +36,16 @@ export interface Product {
   isTrending?: boolean;
   isBestSeller?: boolean;
   isFeatured?: boolean;
+  metaTitle?: string;
+  metaDescription?: string;
+  metaKeywords?: string[];
+  focusKeyword?: string;
+  canonicalUrl?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImage?: string;
+  imageAltText?: string;
+  noIndex?: boolean;
   createdAt: string;
 }
 
