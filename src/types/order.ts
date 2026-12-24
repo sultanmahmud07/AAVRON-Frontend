@@ -17,7 +17,10 @@ export interface CustomerInfo {
   phone: string;
   email?: string;
   address: string;
+  division?: string;
   city: string;
+  upazila?: string;
+  union?: string;
   zone: DeliveryZone;
   postalCode?: string;
   deliveryNote?: string;

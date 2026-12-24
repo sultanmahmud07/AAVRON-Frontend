@@ -6,7 +6,7 @@ import Image from "next/image";
 import { useParams } from "next/navigation";
 import { getOrderById } from "@/lib/services/order-service";
 import { Order } from "@/types/order";
-import { formatPrice, generateWhatsAppOrderUrl } from "@/lib/utils";
+import { formatPrice, formatCustomerAddress, generateWhatsAppOrderUrl } from "@/lib/utils";
 import { DELIVERY_CONFIG, BRAND } from "@/lib/constants";
 import * as fbq from "@/lib/fpixel";
 import { gtmEcommerceEvent } from "@/lib/gtm";
@@ -160,8 +160,8 @@ export default function OrderSuccessPage() {
                 </p>
               )}
               <p className="text-neutral-800 leading-snug">
-                <span className="font-semibold">Address:</span> {order.customer.address}, {order.customer.city}
-                {order.customer.postalCode ? ` - ${order.customer.postalCode}` : ""}
+                <span className="font-semibold">Address:</span>{" "}
+                {formatCustomerAddress(order.customer)}
               </p>
             </div>
 
@@ -331,8 +331,7 @@ export default function OrderSuccessPage() {
                     </p>
                     {order.customer.email && <p>{order.customer.email}</p>}
                     <p className="text-neutral-600 pt-1">
-                      {order.customer.address}, {order.customer.city}{" "}
-                      {order.customer.postalCode ? `- ${order.customer.postalCode}` : ""}
+                      {formatCustomerAddress(order.customer)}
                     </p>
                     {order.customer.deliveryNote && (
                       <p className="text-[11px] text-[#3b0305] italic pt-1">

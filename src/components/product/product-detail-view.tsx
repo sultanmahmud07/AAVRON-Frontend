@@ -187,11 +187,10 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                     type="button"
                     onClick={() => setActiveImageIndex(idx)}
                     aria-label={`View image angle ${idx + 1}`}
-                    className={`relative w-16 h-20 sm:w-20 sm:h-24 rounded-md overflow-hidden bg-neutral-100 border transition-all cursor-pointer flex-shrink-0 ${
-                      activeImageIndex === idx
-                        ? "border-[#3b0305] ring-2 ring-[#3b0305]/30"
-                        : "border-gray-200 opacity-75 hover:opacity-100 hover:border-gray-400"
-                    }`}
+                    className={`relative w-16 h-20 sm:w-20 sm:h-24 rounded-md overflow-hidden bg-neutral-100 border transition-all cursor-pointer flex-shrink-0 ${activeImageIndex === idx
+                      ? "border-[#3b0305] ring-2 ring-[#3b0305]/30"
+                      : "border-gray-200 opacity-75 hover:opacity-100 hover:border-gray-400"
+                      }`}
                   >
                     <Image
                       src={img}
@@ -261,11 +260,10 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                     toggleWishlist(product.id);
                   }}
                   aria-label={inWishlist ? "Remove from wishlist" : "Add to wishlist"}
-                  className={`p-2 rounded-full transition-colors shadow-xs cursor-pointer border ${
-                    inWishlist
-                      ? "bg-[#3b0305] text-white border-[#3b0305]"
-                      : "bg-white/90 text-neutral-800 hover:text-[#3b0305] border-gray-200"
-                  }`}
+                  className={`p-2 rounded-full transition-colors shadow-xs cursor-pointer border ${inWishlist
+                    ? "bg-[#3b0305] text-white border-[#3b0305]"
+                    : "bg-white/90 text-neutral-800 hover:text-[#3b0305] border-gray-200"
+                    }`}
                 >
                   <Heart className={`w-4 h-4 ${inWishlist ? "fill-white" : ""}`} />
                 </button>
@@ -318,14 +316,12 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
             <div className="flex items-center justify-between text-xs uppercase tracking-wider pb-1">
               <span className="text-[#3b0305] font-bold">{product.category}</span>
               <span
-                className={`flex items-center gap-1.5 font-semibold ${
-                  product.stock > 0 ? "text-green-700" : "text-red-600"
-                }`}
+                className={`flex items-center gap-1.5 font-semibold ${product.stock > 0 ? "text-green-700" : "text-red-600"
+                  }`}
               >
                 <span
-                  className={`w-2 h-2 rounded-full ${
-                    product.stock > 0 ? "bg-green-600" : "bg-red-600"
-                  }`}
+                  className={`w-2 h-2 rounded-full ${product.stock > 0 ? "bg-green-600" : "bg-red-600"
+                    }`}
                 />
                 {product.stock > 0 ? "In Stock" : "Sold Out"}
               </span>
@@ -390,11 +386,10 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                   key={c.name}
                   type="button"
                   onClick={() => setSelectedColor(c.name)}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded border text-xs font-medium transition-all cursor-pointer ${
-                    selectedColor === c.name
-                      ? "bg-[#3b0305]/5 text-[#3b0305] border-[#3b0305] ring-1 ring-[#3b0305] font-semibold"
-                      : "bg-white text-neutral-700 border-gray-300 hover:border-gray-500"
-                  }`}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded border text-xs font-medium transition-all cursor-pointer ${selectedColor === c.name
+                    ? "bg-[#3b0305]/5 text-[#3b0305] border-[#3b0305] ring-1 ring-[#3b0305] font-semibold"
+                    : "bg-white text-neutral-700 border-gray-300 hover:border-gray-500"
+                    }`}
                 >
                   <span
                     className="w-3.5 h-3.5 rounded-full border border-gray-300"
@@ -429,11 +424,10 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                   key={size}
                   type="button"
                   onClick={() => setSelectedSize(size)}
-                  className={`py-2.5 rounded border text-xs font-bold transition-all cursor-pointer ${
-                    selectedSize === size
-                      ? "bg-[#3b0305] text-white border-[#3b0305]"
-                      : "bg-white text-neutral-800 border-gray-300 hover:border-[#3b0305] hover:text-[#3b0305]"
-                  }`}
+                  className={`py-2.5 rounded border text-xs font-bold transition-all cursor-pointer ${selectedSize === size
+                    ? "bg-[#3b0305] text-white border-[#3b0305]"
+                    : "bg-white text-neutral-800 border-gray-300 hover:border-[#3b0305] hover:text-[#3b0305]"
+                    }`}
                 >
                   {size}
                 </button>
@@ -535,9 +529,8 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
               >
                 <span>Product Specifications</span>
                 <ChevronDown
-                  className={`w-4 h-4 transition-transform duration-200 ${
-                    openAccordions.details ? "rotate-180 text-[#3b0305]" : ""
-                  }`}
+                  className={`w-4 h-4 transition-transform duration-200 ${openAccordions.details ? "rotate-180 text-[#3b0305]" : ""
+                    }`}
                 />
               </button>
               {openAccordions.details && (
@@ -559,9 +552,8 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
               >
                 <span>Fabric &amp; Care</span>
                 <ChevronDown
-                  className={`w-4 h-4 transition-transform duration-200 ${
-                    openAccordions.fabric ? "rotate-180 text-[#3b0305]" : ""
-                  }`}
+                  className={`w-4 h-4 transition-transform duration-200 ${openAccordions.fabric ? "rotate-180 text-[#3b0305]" : ""
+                    }`}
                 />
               </button>
               {openAccordions.fabric && (
@@ -583,9 +575,8 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
               >
                 <span>Shipping &amp; Returns</span>
                 <ChevronDown
-                  className={`w-4 h-4 transition-transform duration-200 ${
-                    openAccordions.shipping ? "rotate-180 text-[#3b0305]" : ""
-                  }`}
+                  className={`w-4 h-4 transition-transform duration-200 ${openAccordions.shipping ? "rotate-180 text-[#3b0305]" : ""
+                    }`}
                 />
               </button>
               {openAccordions.shipping && (
@@ -615,55 +606,50 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
             <button
               type="button"
               onClick={() => setActiveTab("specs")}
-              className={`px-3 sm:px-5 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
-                activeTab === "specs"
-                  ? "bg-[#3b0305] text-white shadow-xs"
-                  : "text-neutral-600 hover:text-neutral-900"
-              }`}
+              className={`px-3 sm:px-5 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${activeTab === "specs"
+                ? "bg-[#3b0305] text-white shadow-xs"
+                : "text-neutral-600 hover:text-neutral-900"
+                }`}
             >
               Specifications
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("size-guide")}
-              className={`px-3 sm:px-5 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
-                activeTab === "size-guide"
-                  ? "bg-[#3b0305] text-white shadow-xs"
-                  : "text-neutral-600 hover:text-neutral-900"
-              }`}
+              className={`px-3 sm:px-5 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${activeTab === "size-guide"
+                ? "bg-[#3b0305] text-white shadow-xs"
+                : "text-neutral-600 hover:text-neutral-900"
+                }`}
             >
               Size Chart
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("fabric-care")}
-              className={`px-3 sm:px-5 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
-                activeTab === "fabric-care"
-                  ? "bg-[#3b0305] text-white shadow-xs"
-                  : "text-neutral-600 hover:text-neutral-900"
-              }`}
+              className={`px-3 sm:px-5 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${activeTab === "fabric-care"
+                ? "bg-[#3b0305] text-white shadow-xs"
+                : "text-neutral-600 hover:text-neutral-900"
+                }`}
             >
               Fabric &amp; Care
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("reviews")}
-              className={`px-3 sm:px-5 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
-                activeTab === "reviews"
-                  ? "bg-[#3b0305] text-white shadow-xs"
-                  : "text-neutral-600 hover:text-neutral-900"
-              }`}
+              className={`px-3 sm:px-5 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${activeTab === "reviews"
+                ? "bg-[#3b0305] text-white shadow-xs"
+                : "text-neutral-600 hover:text-neutral-900"
+                }`}
             >
               Reviews ({product.reviewCount})
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("shipping")}
-              className={`px-3 sm:px-5 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
-                activeTab === "shipping"
-                  ? "bg-[#3b0305] text-white shadow-xs"
-                  : "text-neutral-600 hover:text-neutral-900"
-              }`}
+              className={`px-3 sm:px-5 py-2 rounded text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${activeTab === "shipping"
+                ? "bg-[#3b0305] text-white shadow-xs"
+                : "text-neutral-600 hover:text-neutral-900"
+                }`}
             >
               Shipping
             </button>
@@ -1030,11 +1016,10 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                   setActiveImageIndex(idx);
                   setLightboxZoomLevel(1);
                 }}
-                className={`relative w-14 h-18 rounded overflow-hidden border transition-all cursor-pointer ${
-                  activeImageIndex === idx
-                    ? "border-white ring-2 ring-white scale-105"
-                    : "border-white/25 opacity-60 hover:opacity-100"
-                }`}
+                className={`relative w-14 h-18 rounded overflow-hidden border transition-all cursor-pointer ${activeImageIndex === idx
+                  ? "border-white ring-2 ring-white scale-105"
+                  : "border-white/25 opacity-60 hover:opacity-100"
+                  }`}
               >
                 <Image
                   src={img}

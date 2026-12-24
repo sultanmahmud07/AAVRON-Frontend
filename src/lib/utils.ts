@@ -26,18 +26,44 @@ export function generateOrderId(): string {
   return `ARV-${timestamp}${random}`;
 }
 
+export interface OrderAddressFields {
+  address: string;
+  union?: string;
+  upazila?: string;
+  city: string;
+  division?: string;
+  postalCode?: string;
+}
+
+/**
+ * Formats a customer's structured Bangladesh delivery address cleanly.
+ */
+export function formatCustomerAddress(customer: OrderAddressFields): string {
+  const parts = [
+    customer.address,
+    customer.union,
+    customer.upazila,
+    customer.city,
+    customer.division ? `${customer.division} Division` : undefined,
+  ]
+    .map((p) => p?.trim())
+    .filter((p): p is string => Boolean(p));
+
+  const base = parts.join(", ");
+  return customer.postalCode?.trim()
+    ? `${base} - ${customer.postalCode.trim()}`
+    : base;
+}
+
 /**
  * Formats an order into a clean, professional WhatsApp text invoice
  */
 export function formatOrderForWhatsApp(order: {
   id: string;
-  customer: {
+  customer: OrderAddressFields & {
     fullName: string;
     phone: string;
-    address: string;
-    city: string;
     zone: string;
-    postalCode?: string;
     deliveryNote?: string;
   };
   items: Array<{
@@ -70,15 +96,13 @@ export function formatOrderForWhatsApp(order: {
     ? `\n📝 *Customer Note:* ${order.customer.deliveryNote}`
     : "";
 
-  const postalText = order.customer.postalCode
-    ? ` - ${order.customer.postalCode}`
-    : "";
+  const formattedAddress = formatCustomerAddress(order.customer);
 
   return `🛍️ *NEW ARVYNO ORDER — #${order.id}*
 ━━━━━━━━━━━━━━━━━━━━━━━━
 👤 *Customer Name:* ${order.customer.fullName}
 📞 *Phone Number:* ${order.customer.phone}
-📍 *Delivery Address:* ${order.customer.address}, ${order.customer.city}${postalText}
+📍 *Delivery Address:* ${formattedAddress}
 🚚 *Delivery Zone:* ${zoneLabel} (${deliveryText})${noteText}
 
 📦 *ORDER ITEMS (${order.items.length}):*
@@ -99,13 +123,10 @@ ${itemsText}
 export function generateWhatsAppOrderUrl(
   order: {
     id: string;
-    customer: {
+    customer: OrderAddressFields & {
       fullName: string;
       phone: string;
-      address: string;
-      city: string;
       zone: string;
-      postalCode?: string;
       deliveryNote?: string;
     };
     items: Array<{

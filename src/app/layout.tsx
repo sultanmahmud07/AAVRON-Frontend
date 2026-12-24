@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, Oswald } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
@@ -12,18 +12,18 @@ import { MetaPixel } from "@/components/analytics/meta-pixel";
 import { GoogleTagManager } from "@/components/analytics/google-tag-manager";
 import { GoogleAnalytics } from "@/components/analytics/google-analytics";
 
-const jakartaSans = Plus_Jakarta_Sans({
+const jakartaSans = localFont({
+  src: "./fonts/plus-jakarta-sans-latin.woff2",
   variable: "--font-jakarta",
-  subsets: ["latin"],
   display: "swap",
-  weight: ["300", "400", "500", "600", "700", "800"],
+  weight: "300 800",
 });
 
-const oswald = Oswald({
+const oswald = localFont({
+  src: "./fonts/oswald-latin.woff2",
   variable: "--font-oswald",
-  subsets: ["latin"],
   display: "swap",
-  weight: ["500", "600", "700"],
+  weight: "400 700",
 });
 
 export const viewport: Viewport = {

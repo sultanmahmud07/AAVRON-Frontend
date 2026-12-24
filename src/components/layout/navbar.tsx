@@ -290,19 +290,18 @@ export function Navbar() {
                 link.href === "/"
                   ? pathname === "/"
                   : pathname === link.href ||
-                    (link.href !== "/products" &&
-                      !link.href.includes("?") &&
-                      pathname.startsWith(link.href));
+                  (link.href !== "/products" &&
+                    !link.href.includes("?") &&
+                    pathname.startsWith(link.href));
 
               return (
                 <Link
                   key={link.name}
                   href={link.href}
-                  className={`text-[11px] xl:text-xs uppercase tracking-wider whitespace-nowrap transition-colors pb-0.5 border-b-2 ${
-                    isActive
-                      ? "text-white font-bold border-white"
-                      : "text-white/85 hover:text-white font-medium border-transparent hover:border-white/40"
-                  }`}
+                  className={`text-[11px] xl:text-xs uppercase tracking-wider whitespace-nowrap transition-colors pb-0.5 border-b-2 ${isActive
+                    ? "text-white font-bold border-white"
+                    : "text-white/85 hover:text-white font-medium border-transparent hover:border-white/40"
+                    }`}
                 >
                   {link.name}
                 </Link>
@@ -345,11 +344,10 @@ export function Navbar() {
                       key={link.name}
                       href={link.href}
                       onClick={() => setMobileMenuOpen(false)}
-                      className={`flex items-center justify-between px-3.5 py-2.5 rounded-md text-xs font-semibold uppercase tracking-wider transition-colors ${
-                        isActive
-                          ? "bg-[#3b0305] text-white"
-                          : "text-neutral-700 hover:bg-neutral-100 hover:text-[#3b0305]"
-                      }`}
+                      className={`flex items-center justify-between px-3.5 py-2.5 rounded-md text-xs font-semibold uppercase tracking-wider transition-colors ${isActive
+                        ? "bg-[#3b0305] text-white"
+                        : "text-neutral-700 hover:bg-neutral-100 hover:text-[#3b0305]"
+                        }`}
                     >
                       <span>{link.name}</span>
                       <ChevronRight className="w-4 h-4 opacity-60" />
