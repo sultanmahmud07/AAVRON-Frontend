@@ -3,6 +3,7 @@ import { ANNOUNCEMENT_MESSAGE, BRAND, NAV_LINKS } from "@/lib/constants";
 
 export type StorefrontCmsSectionType =
   | "hero"
+  | "runway_hero"
   | "featured_categories"
   | "curated_tabs"
   | "product_slider"
@@ -10,6 +11,37 @@ export type StorefrontCmsSectionType =
   | "brand_statement"
   | "social_gallery"
   | "newsletter";
+
+export interface StorefrontCmsRunwayPinItem {
+  id: string;
+  slotLabel: string;
+  productId?: string;
+  productSlug?: string;
+  pinX: number;
+  pinY: number;
+  tag?: string;
+}
+
+export interface StorefrontCmsRunwayLook {
+  id: string;
+  name: string;
+  modelImage: string;
+  modelImageAlt?: string;
+  bundleDiscountPercent?: number;
+  items: StorefrontCmsRunwayPinItem[];
+  order: number;
+  isActive: boolean;
+}
+
+export interface StorefrontCmsRunwayHero {
+  enabled: boolean;
+  title: string;
+  subtitle: string;
+  autoplay: boolean;
+  autoplaySpeed: number;
+  accentColor?: string;
+  looks: StorefrontCmsRunwayLook[];
+}
 
 export type StorefrontCmsProductSourceType =
   | "trending"
@@ -119,6 +151,7 @@ export interface StorefrontCmsConfig {
     showAllActiveCategories: boolean;
     items: StorefrontCmsFeaturedCategory[];
   };
+  runwayHero?: StorefrontCmsRunwayHero;
   homeSections: StorefrontCmsHomeSection[];
   seo?: {
     metaTitle?: string;
@@ -348,6 +381,7 @@ export async function getStorefrontCms(): Promise<StorefrontCmsConfig> {
             ? json.data.featuredCategories.items
             : STATIC_CMS_FALLBACK.featuredCategories.items,
       },
+      runwayHero: json.data.runwayHero,
       homeSections:
         json.data.homeSections && json.data.homeSections.length > 0
           ? json.data.homeSections

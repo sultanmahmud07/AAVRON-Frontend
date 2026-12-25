@@ -5,6 +5,7 @@ import {
 import { getStorefrontCms } from "@/lib/services/cms-service";
 import { getCategories } from "@/lib/services/category-service";
 import { HeroSection } from "@/components/home/hero-section";
+import { RunwayHeroSection } from "@/components/home/runway-hero-section";
 import { FeaturedCategories } from "@/components/home/featured-categories";
 import { BrandStatement } from "@/components/home/brand-statement";
 import { PromoBanner } from "@/components/home/promo-banner";
@@ -46,14 +47,63 @@ export default async function HomePage() {
     .filter((s) => s.isVisible !== false)
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
+  const productIdSet = new Set(allProducts.map((p) => p.id));
+  const productSlugSet = new Set(allProducts.map((p) => p.slug));
+  const hasRealRunwayLooks =
+    cms.runwayHero?.enabled !== false &&
+    (cms.runwayHero?.looks || []).some(
+      (look) =>
+        look.isActive !== false &&
+        Boolean(look.modelImage) &&
+        (look.items || []).some(
+          (item) =>
+            (item.productId &&
+              (productIdSet.has(item.productId) ||
+                productSlugSet.has(item.productId))) ||
+            (item.productSlug && productSlugSet.has(item.productSlug))
+        )
+    );
+
+  const hasExplicitHeroSlot = (cms.homeSections || []).some(
+    (s) => s.type === "runway_hero" || s.type === "hero"
+  );
+  const hasExplicitRunwaySection = orderedSections.some(
+    (s) => s.type === "runway_hero"
+  );
+  const useRunwayForHeroSlot = !hasExplicitRunwaySection && hasRealRunwayLooks;
+  const shouldPrependRunwayHero = hasRealRunwayLooks && !hasExplicitHeroSlot;
+
   return (
     <>
       <OrganizationJsonLd />
       <WebSiteJsonLd />
 
+      {shouldPrependRunwayHero && (
+        <RunwayHeroSection cmsRunway={cms.runwayHero} products={allProducts} />
+      )}
+
       {orderedSections.map((section) => {
         switch (section.type) {
+          case "runway_hero":
+            if (!hasRealRunwayLooks) return null;
+            return (
+              <RunwayHeroSection
+                key={section.id}
+                cmsRunway={cms.runwayHero}
+                products={allProducts}
+              />
+            );
+
           case "hero":
+            if (useRunwayForHeroSlot) {
+              return (
+                <RunwayHeroSection
+                  key={section.id}
+                  cmsRunway={cms.runwayHero}
+                  products={allProducts}
+                />
+              );
+            }
             return <HeroSection key={section.id} slides={cms.heroBanners} />;
 
           case "featured_categories":
