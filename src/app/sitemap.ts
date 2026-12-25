@@ -1,12 +1,18 @@
 import { MetadataRoute } from "next";
-import { PRODUCTS } from "@/data/products";
-import { CATEGORIES } from "@/data/categories";
+import { getAllCatalogProducts } from "@/lib/services/product-service";
+import { getCategories } from "@/lib/services/category-service";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const dynamic = "force-dynamic";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = "https://www.arvynobd.com";
   const now = new Date();
 
-  // Static routes
+  const [products, categories] = await Promise.all([
+    getAllCatalogProducts(),
+    getCategories(),
+  ]);
+
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: `${baseUrl}`,
@@ -64,16 +70,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
   ];
 
-  // Dynamic Category routes
-  const categoryRoutes: MetadataRoute.Sitemap = CATEGORIES.map((category) => ({
+  const categoryRoutes: MetadataRoute.Sitemap = categories.map((category) => ({
     url: `${baseUrl}/categories/${category.slug}`,
     lastModified: now,
     changeFrequency: "weekly",
     priority: 0.8,
   }));
 
-  // Dynamic Product routes
-  const productRoutes: MetadataRoute.Sitemap = PRODUCTS.map((product) => ({
+  const productRoutes: MetadataRoute.Sitemap = products.map((product) => ({
     url: `${baseUrl}/products/${product.slug}`,
     lastModified: product.createdAt ? new Date(product.createdAt) : now,
     changeFrequency: "weekly",
@@ -82,4 +86,3 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [...staticRoutes, ...categoryRoutes, ...productRoutes];
 }
-

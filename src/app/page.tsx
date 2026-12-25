@@ -1,4 +1,9 @@
-import { getTrendingProducts, getNewArrivals, getBestSellers } from "@/lib/services/product-service";
+import {
+  getAllCatalogProducts,
+  resolveSectionProducts,
+} from "@/lib/services/product-service";
+import { getStorefrontCms } from "@/lib/services/cms-service";
+import { getCategories } from "@/lib/services/category-service";
 import { HeroSection } from "@/components/home/hero-section";
 import { FeaturedCategories } from "@/components/home/featured-categories";
 import { BrandStatement } from "@/components/home/brand-statement";
@@ -9,79 +14,108 @@ import { ProductSliderSection } from "@/components/home/product-slider-section";
 import { CuratedTabSlider } from "@/components/home/curated-tab-slider";
 import { OrganizationJsonLd, WebSiteJsonLd } from "@/components/common/json-ld";
 
+export const dynamic = "force-dynamic";
+
 export default async function HomePage() {
-  const [trendingProducts, newArrivals, bestSellers] = await Promise.all([
-    getTrendingProducts(8),
-    getNewArrivals(8),
-    getBestSellers(8),
+  const [cms, allProducts, categories] = await Promise.all([
+    getStorefrontCms(),
+    getAllCatalogProducts(),
+    getCategories(),
   ]);
+
+  const flaggedTrending = allProducts.filter((p) => p.isTrending).slice(0, 8);
+  const flaggedNew = allProducts.filter((p) => p.isNew).slice(0, 8);
+  const flaggedBest = allProducts.filter((p) => p.isBestSeller).slice(0, 8);
+
+  const hasAnyFlagged =
+    flaggedTrending.length > 0 ||
+    flaggedNew.length > 0 ||
+    flaggedBest.length > 0;
+
+  // If products exist in DB but none are flagged yet, surface latest catalog products cleanly
+  const trendingProducts = flaggedTrending;
+  const newArrivals =
+    flaggedNew.length > 0
+      ? flaggedNew
+      : !hasAnyFlagged
+        ? allProducts.slice(0, 8)
+        : [];
+  const bestSellers = flaggedBest;
+
+  const orderedSections = [...(cms.homeSections || [])]
+    .filter((s) => s.isVisible !== false)
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
   return (
     <>
       <OrganizationJsonLd />
       <WebSiteJsonLd />
 
-      {/* 1. Full-Width Hero Banner Slider */}
-      <HeroSection />
+      {orderedSections.map((section) => {
+        switch (section.type) {
+          case "hero":
+            return <HeroSection key={section.id} slides={cms.heroBanners} />;
 
-      {/* 2. Featured Collection Cards */}
-      <FeaturedCategories />
+          case "featured_categories":
+            return (
+              <FeaturedCategories
+                key={section.id}
+                config={cms.featuredCategories}
+                categories={categories}
+              />
+            );
 
-      {/* 3. Tabbed Curated Products Slider */}
-      <CuratedTabSlider
-        trendingProducts={trendingProducts}
-        newArrivals={newArrivals}
-        bestSellers={bestSellers}
-      />
+          case "curated_tabs":
+            return (
+              <CuratedTabSlider
+                key={section.id}
+                trendingProducts={trendingProducts}
+                newArrivals={newArrivals}
+                bestSellers={bestSellers}
+              />
+            );
 
-      {/* 4. Dedicated Trending Now Slider */}
-      <ProductSliderSection
-        subtitle="Popular Essentials"
-        title="Trending Now"
-        description="Most in-demand silhouettes defining contemporary streetwear this season."
-        viewAllHref="/products?sort=trending"
-        viewAllLabel="Explore All Trending"
-        products={trendingProducts}
-        sectionBg="bg-white"
-        autoPlayInterval={4400}
-      />
+          case "product_slider": {
+            const sectionProducts = resolveSectionProducts(allProducts, section);
+            if (sectionProducts.length === 0) return null;
+            return (
+              <ProductSliderSection
+                key={section.id}
+                subtitle={section.subtitle}
+                title={section.title || "Featured Collection"}
+                description={section.description}
+                viewAllHref={section.viewAllHref}
+                viewAllLabel={section.viewAllLabel}
+                products={sectionProducts}
+                sectionBg={section.sectionBg === "gray" ? "bg-[#fafafa]" : "bg-white"}
+                hasBorder={Boolean(section.hasBorder)}
+                autoPlayInterval={section.autoPlayInterval || 4800}
+              />
+            );
+          }
 
-      {/* 5. Promotional Capsule Banner */}
-      <PromoBanner />
+          case "promo_banner":
+            return <PromoBanner key={section.id} config={cms.promoBanner} />;
 
-      {/* 6. Dedicated New Arrivals Slider */}
-      <ProductSliderSection
-        subtitle="Latest Drop"
-        title="New Arrivals"
-        description="Fresh drop shoulder fits, mineral acid wash tees, and heavyweight fleece releases."
-        viewAllHref="/categories/new-arrivals"
-        viewAllLabel="View All New Drops"
-        products={newArrivals}
-        sectionBg="bg-[#fafafa]"
-        hasBorder={true}
-        autoPlayInterval={4900}
-      />
+          case "brand_statement":
+            return <BrandStatement key={section.id} />;
 
-      {/* 7. Dedicated Best Sellers Slider */}
-      <ProductSliderSection
-        subtitle="Customer Favorites"
-        title="Signature Best Sellers"
-        description="Customer-favorite pieces praised for fabric weight and everyday comfort."
-        viewAllHref="/categories/best-sellers"
-        viewAllLabel="View All Best Sellers"
-        products={bestSellers}
-        sectionBg="bg-white"
-        autoPlayInterval={5400}
-      />
+          case "social_gallery":
+            return (
+              <SocialGallery
+                key={section.id}
+                config={section}
+                fallbackProducts={allProducts}
+              />
+            );
 
-      {/* 8. Brand Manifesto Section */}
-      <BrandStatement />
+          case "newsletter":
+            return <NewsletterSection key={section.id} />;
 
-      {/* 9. Community Lookbook Grid */}
-      <SocialGallery />
-
-      {/* 10. Newsletter Section */}
-      <NewsletterSection />
+          default:
+            return null;
+        }
+      })}
     </>
   );
 }

@@ -1,19 +1,36 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useWishlist } from "@/hooks/use-wishlist";
-import { PRODUCTS } from "@/data/products";
+import { getAllCatalogProducts } from "@/lib/services/product-service";
+import type { Product } from "@/types/product";
 import { ProductCard } from "@/components/product/product-card";
 import { Breadcrumb } from "@/components/common/breadcrumb";
 import { Heart, ArrowRight } from "lucide-react";
 
 export default function WishlistPage() {
   const { wishlist, isLoaded } = useWishlist();
+  const [catalogProducts, setCatalogProducts] = useState<Product[]>([]);
+  const [loadingProducts, setLoadingProducts] = useState(true);
 
-  const savedProducts = PRODUCTS.filter((p) => wishlist.includes(p.id));
+  useEffect(() => {
+    let active = true;
+    getAllCatalogProducts()
+      .then((items) => {
+        if (active) setCatalogProducts(items);
+      })
+      .finally(() => {
+        if (active) setLoadingProducts(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  if (!isLoaded) {
+  const savedProducts = catalogProducts.filter((p) => wishlist.includes(p.id));
+
+  if (!isLoaded || loadingProducts) {
     return (
       <div className="min-h-[70vh] bg-white flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-[#3b0305] border-t-transparent rounded-full animate-spin" />
@@ -32,7 +49,7 @@ export default function WishlistPage() {
                 Saved Items
               </h1>
               <p className="text-xs sm:text-sm text-neutral-600 mt-1">
-                Your personal list of favorite ARVYNO pieces.
+                Your personal list of saved favorite products.
               </p>
             </div>
             <span className="text-xs text-[#3b0305] font-bold tracking-wider uppercase hidden sm:block">

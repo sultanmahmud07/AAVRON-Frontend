@@ -45,7 +45,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [selectedSize, setSelectedSize] = useState<ProductSize>(
-    product.sizes[0] || "M"
+    product.sizes[0] || "Standard"
   );
   const [selectedColor, setSelectedColor] = useState(
     product.colors[0]?.name || "Default"

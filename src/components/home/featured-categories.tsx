@@ -1,12 +1,34 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { CATEGORIES } from "@/data/categories";
 import { ArrowRight } from "lucide-react";
 import { formatPrice } from "@/lib/utils";
+import type { Category } from "@/types/category";
+import type { StorefrontCmsConfig } from "@/lib/services/cms-service";
 
-export function FeaturedCategories() {
-  const coreCategories = CATEGORIES.slice(0, 4);
+export function FeaturedCategories({
+  config,
+  categories = [],
+}: {
+  config?: StorefrontCmsConfig["featuredCategories"];
+  categories?: Category[];
+}) {
+  const eyebrow = config?.sectionEyebrow || "Curated Categories";
+  const title = config?.sectionTitle || "Shop By Collection";
+  const configuredItems = (config?.items || [])
+    .filter((c) => c.isVisible !== false)
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+  const useAllActive =
+    Boolean(config?.showAllActiveCategories) || configuredItems.length === 0;
+
+  const coreCategories = useAllActive
+    ? categories
+    : configuredItems;
+
+  if (coreCategories.length === 0) {
+    return null;
+  }
 
   return (
     <section className="py-12 sm:py-16 bg-white border-b border-gray-200">
@@ -15,10 +37,10 @@ export function FeaturedCategories() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div className="space-y-1">
             <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#3b0305]">
-              Curated Categories
+              {eyebrow}
             </p>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900">
-              Shop By Collection
+              {title}
             </h2>
           </div>
 
@@ -41,7 +63,7 @@ export function FeaturedCategories() {
             >
               <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#f5f5f5]">
                 <Image
-                  src={cat.image}
+                  src={cat.image || "/images/banners/banner-1.png"}
                   alt={cat.name}
                   fill
                   sizes="(max-width: 640px) 50vw, 25vw"
@@ -59,14 +81,18 @@ export function FeaturedCategories() {
                   <h3 className="text-sm sm:text-base font-bold text-neutral-900 group-hover:text-[#3b0305] transition-colors line-clamp-1">
                     {cat.name}
                   </h3>
-                  <p className="text-[11px] sm:text-xs text-neutral-500 mt-0.5 line-clamp-1">
-                    {cat.tagline}
-                  </p>
+                  {cat.tagline && (
+                    <p className="text-[11px] sm:text-xs text-neutral-500 mt-0.5 line-clamp-1">
+                      {cat.tagline}
+                    </p>
+                  )}
                 </div>
 
                 <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-xs">
                   <span className="font-semibold text-neutral-800">
-                    From {cat.startingPrice ? formatPrice(cat.startingPrice) : "৳599"}
+                    {cat.startingPrice && cat.startingPrice > 0
+                      ? `From ${formatPrice(cat.startingPrice)}`
+                      : "Explore Collection"}
                   </span>
                   <span className="inline-flex items-center gap-1 text-[#3b0305] font-semibold group-hover:translate-x-0.5 transition-transform">
                     Shop <ArrowRight className="w-3 h-3" />

@@ -5,25 +5,30 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useSearch } from "@/hooks/use-search";
-import { PRODUCTS } from "@/data/products";
+import { searchCatalogProducts } from "@/lib/services/product-service";
+import type { Category } from "@/types/category";
+import type { Product } from "@/types/product";
 import { formatPrice } from "@/lib/utils";
-import { Search, X, ArrowRight, TrendingUp } from "lucide-react";
+import { Search, X, ArrowRight, TrendingUp, Loader2 } from "lucide-react";
 
-const POPULAR_TAGS = [
-  "Baggy Pants",
-  "Drop Shoulder",
-  "Hoodies",
-  "Acid Wash",
-  "Interlock",
-  "Oversized",
-  "220+ GSM",
-];
+const FALLBACK_TAGS = ["New Arrivals", "Best Sellers", "Trending", "Featured"];
 
-export function SearchOverlay() {
+export function SearchOverlay({
+  categories = [],
+}: {
+  categories?: Category[];
+}) {
   const { isSearchOpen, openSearch, closeSearch } = useSearch();
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
+  const [results, setResults] = useState<Product[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+
+  const popularTags = useMemo(() => {
+    const catNames = categories.map((c) => c.name).filter(Boolean).slice(0, 6);
+    return catNames.length > 0 ? catNames : FALLBACK_TAGS;
+  }, [categories]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -56,17 +61,34 @@ export function SearchOverlay() {
     }
   }, [isSearchOpen]);
 
-  const results = useMemo(() => {
-    const q = query.toLowerCase().trim();
-    if (!q) return [];
-    return PRODUCTS.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q) ||
-        p.tags.some((t) => t.toLowerCase().includes(q)) ||
-        p.description.toLowerCase().includes(q)
-    ).slice(0, 6);
+  useEffect(() => {
+    const q = query.trim();
+    if (!q) return;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      setIsSearching(true);
+      searchCatalogProducts(q, 6, controller.signal)
+        .then((items) => {
+          if (!controller.signal.aborted) {
+            setResults(items);
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) {
+            setIsSearching(false);
+          }
+        });
+    }, 220);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [query]);
+
+  const visibleResults = query.trim() ? results : [];
+  const showSearching = Boolean(query.trim()) && isSearching;
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,7 +107,11 @@ export function SearchOverlay() {
   if (!isSearchOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
+    <div
+      className="fixed inset-0 z-50 overflow-y-auto"
+      role="dialog"
+      aria-modal="true"
+    >
       <div
         className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity duration-300"
         onClick={handleClose}
@@ -110,7 +136,7 @@ export function SearchOverlay() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search baggy pants, drop shoulder tees, hoodies, acid wash..."
+              placeholder="Search products, categories, brands, or SKUs..."
               className="w-full bg-neutral-50 border border-gray-300 rounded-full pl-12 pr-12 py-3 text-sm sm:text-base text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-[#3b0305] transition-all"
             />
             {query && (
@@ -128,7 +154,7 @@ export function SearchOverlay() {
             <span className="text-[11px] text-neutral-500 uppercase tracking-wider flex items-center gap-1 mr-1 font-semibold">
               <TrendingUp className="w-3 h-3 text-[#3b0305]" /> Popular:
             </span>
-            {POPULAR_TAGS.map((tag) => (
+            {popularTags.map((tag) => (
               <button
                 key={tag}
                 type="button"
@@ -142,15 +168,22 @@ export function SearchOverlay() {
 
           {query.trim() && (
             <div className="mt-6 border-t border-gray-200 pt-4">
-              <p className="text-xs uppercase tracking-widest text-neutral-500 font-semibold mb-3">
-                {results.length > 0
-                  ? `Search Results (${results.length})`
-                  : "No products found"}
+              <p className="text-xs uppercase tracking-widest text-neutral-500 font-semibold mb-3 flex items-center gap-2">
+                {showSearching ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#3b0305]" />
+                    <span>Searching catalog...</span>
+                  </>
+                ) : visibleResults.length > 0 ? (
+                  `Search Results (${visibleResults.length})`
+                ) : (
+                  "No products found"
+                )}
               </p>
 
-              {results.length > 0 ? (
+              {!showSearching && visibleResults.length > 0 ? (
                 <div className="space-y-2">
-                  {results.map((product) => (
+                  {visibleResults.map((product) => (
                     <Link
                       key={product.id}
                       href={`/products/${product.slug}`}
@@ -171,7 +204,10 @@ export function SearchOverlay() {
                           {product.name}
                         </p>
                         <p className="text-[11px] text-neutral-500 truncate">
-                          {product.category} • {product.shortDescription}
+                          {product.category}
+                          {product.shortDescription
+                            ? ` • ${product.shortDescription}`
+                            : ""}
                         </p>
                       </div>
                       <div className="text-right flex-shrink-0">
@@ -191,16 +227,16 @@ export function SearchOverlay() {
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
-              ) : (
+              ) : !showSearching ? (
                 <div className="py-8 text-center space-y-2">
                   <p className="text-sm text-neutral-700">
-                    No matching pieces found for &ldquo;{query}&rdquo;.
+                    No matching products found for &ldquo;{query}&rdquo;.
                   </p>
                   <p className="text-xs text-neutral-500">
-                    Try searching for &ldquo;hoodie&rdquo;, &ldquo;baggy&rdquo;, or &ldquo;drop shoulder&rdquo;.
+                    Try searching by product title, category, or brand name.
                   </p>
                 </div>
-              )}
+              ) : null}
             </div>
           )}
         </div>

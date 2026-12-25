@@ -3,21 +3,8 @@
 import React, { useState } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { ProductSize, SortOption } from "@/types/product";
-import { CATEGORIES } from "@/data/categories";
+import type { Category } from "@/types/category";
 import { SlidersHorizontal, X, RotateCcw, ChevronDown, Check } from "lucide-react";
-
-const SIZES: ProductSize[] = ["S", "M", "L", "XL", "XXL"];
-
-const COLORS = [
-  { name: "Black", hex: "#0a0a0a" },
-  { name: "White", hex: "#f5f5f0" },
-  { name: "Cream", hex: "#f3e8d6" },
-  { name: "Maroon", hex: "#6b1d2f" },
-  { name: "Coffee", hex: "#6f4e37" },
-  { name: "Biscuit", hex: "#d8c3a5" },
-  { name: "Pink", hex: "#dcae96" },
-  { name: "Grey", hex: "#4a4a4e" },
-];
 
 const SORT_OPTIONS: { label: string; value: SortOption }[] = [
   { label: "Featured", value: "featured" },
@@ -28,15 +15,26 @@ const SORT_OPTIONS: { label: string; value: SortOption }[] = [
   { label: "Best Selling", value: "bestselling" },
 ];
 
+interface FilterColorOption {
+  name: string;
+  hex: string;
+}
+
 interface ProductFiltersProps {
   totalCount: number;
   activeCategorySlug?: string;
+  categories?: Category[];
+  availableSizes?: string[];
+  availableColors?: FilterColorOption[];
   children?: React.ReactNode;
 }
 
 export function ProductFilters({
   totalCount,
   activeCategorySlug,
+  categories = [],
+  availableSizes = [],
+  availableColors = [],
   children,
 }: ProductFiltersProps) {
   const router = useRouter();
@@ -59,6 +57,15 @@ export function ProductFilters({
       params.set(key, value);
     } else {
       params.delete(key);
+    }
+    router.push(`${pathname}?${params.toString()}`, { scroll: false });
+  };
+
+  const updateParams = (updates: Record<string, string | null>) => {
+    const params = new URLSearchParams(searchParams.toString());
+    for (const [k, v] of Object.entries(updates)) {
+      if (v && v !== "") params.set(k, v);
+      else params.delete(k);
     }
     router.push(`${pathname}?${params.toString()}`, { scroll: false });
   };
@@ -92,9 +99,10 @@ export function ProductFilters({
     currentSort !== "featured";
 
   const getCategoryTitle = (slug: string) => {
-    if (slug === "t-shirts") return "T-Shirts";
     if (slug === "trending") return "Trending";
-    const found = CATEGORIES.find((c) => c.slug === slug);
+    if (slug === "new-arrivals") return "New Arrivals";
+    if (slug === "best-sellers") return "Best Sellers";
+    const found = categories.find((c) => c.slug === slug);
     return found ? found.name : slug;
   };
 
@@ -107,7 +115,7 @@ export function ProductFilters({
             Collections
           </h4>
           <span className="text-[10px] text-neutral-500 font-mono">
-            {CATEGORIES.length + 1}
+            {categories.length + 1}
           </span>
         </div>
         <div className="space-y-1">
@@ -125,7 +133,7 @@ export function ProductFilters({
               All
             </span>
           </button>
-          {CATEGORIES.map((cat) => {
+          {categories.map((cat) => {
             const isCatActive = effectiveCategory === cat.slug;
             return (
               <button
@@ -139,111 +147,119 @@ export function ProductFilters({
                 }`}
               >
                 <span className="truncate pr-2">{cat.name}</span>
-                <span
-                  className={`text-[10px] px-2 py-0.5 rounded-full ${
-                    isCatActive
-                      ? "bg-[#3b0305] text-white"
-                      : "bg-neutral-100 text-neutral-600"
-                  }`}
-                >
-                  {cat.itemCount}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="border-t border-gray-200" />
-
-      {/* Size Filter */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h4 className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-700">
-            Size
-          </h4>
-          {currentSize && (
-            <button
-              type="button"
-              onClick={() => updateParam("size", null)}
-              className="text-[11px] text-[#3b0305] font-semibold hover:underline cursor-pointer"
-            >
-              Clear
-            </button>
-          )}
-        </div>
-        <div className="grid grid-cols-5 gap-1.5">
-          {SIZES.map((size) => {
-            const isSelected = currentSize === size;
-            return (
-              <button
-                key={size}
-                type="button"
-                onClick={() => updateParam("size", isSelected ? null : size)}
-                className={`h-9 text-xs font-semibold rounded border transition-all flex items-center justify-center cursor-pointer ${
-                  isSelected
-                    ? "bg-[#3b0305] text-white border-[#3b0305]"
-                    : "bg-white text-neutral-700 border-gray-300 hover:border-[#3b0305] hover:text-[#3b0305]"
-                }`}
-              >
-                {size}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="border-t border-gray-200" />
-
-      {/* Color Palette Filter */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h4 className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-700">
-            Color
-          </h4>
-          {currentColor && (
-            <button
-              type="button"
-              onClick={() => updateParam("color", null)}
-              className="text-[11px] text-[#3b0305] font-semibold hover:underline cursor-pointer"
-            >
-              Clear
-            </button>
-          )}
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          {COLORS.map((color) => {
-            const isSelected =
-              currentColor.toLowerCase() === color.name.toLowerCase();
-            return (
-              <button
-                key={color.name}
-                type="button"
-                onClick={() =>
-                  updateParam(
-                    "color",
-                    isSelected ? null : color.name.toLowerCase()
-                  )
-                }
-                className={`flex items-center gap-2 px-2.5 py-2 rounded border text-xs transition-all cursor-pointer ${
-                  isSelected
-                    ? "bg-[#3b0305]/5 text-[#3b0305] border-[#3b0305] font-semibold"
-                    : "bg-white text-neutral-700 border-gray-200 hover:border-gray-400"
-                }`}
-              >
-                <span
-                  className="w-3.5 h-3.5 rounded-full border border-gray-300 flex-shrink-0"
-                  style={{ backgroundColor: color.hex }}
-                />
-                <span className="truncate">{color.name}</span>
-                {isSelected && (
-                  <Check className="w-3 h-3 ml-auto text-[#3b0305] flex-shrink-0" />
+                {cat.itemCount > 0 && (
+                  <span
+                    className={`text-[10px] px-2 py-0.5 rounded-full ${
+                      isCatActive
+                        ? "bg-[#3b0305] text-white"
+                        : "bg-neutral-100 text-neutral-600"
+                    }`}
+                  >
+                    {cat.itemCount}
+                  </span>
                 )}
               </button>
             );
           })}
         </div>
       </div>
+
+      {availableSizes.length > 0 && (
+        <>
+          <div className="border-t border-gray-200" />
+          {/* Size Filter */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h4 className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-700">
+                Size / Variant
+              </h4>
+              {currentSize && (
+                <button
+                  type="button"
+                  onClick={() => updateParam("size", null)}
+                  className="text-[11px] text-[#3b0305] font-semibold hover:underline cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {availableSizes.map((size) => {
+                const isSelected = currentSize === size;
+                return (
+                  <button
+                    key={size}
+                    type="button"
+                    onClick={() => updateParam("size", isSelected ? null : size)}
+                    className={`h-9 min-w-[2.5rem] px-2.5 text-xs font-semibold rounded border transition-all flex items-center justify-center cursor-pointer ${
+                      isSelected
+                        ? "bg-[#3b0305] text-white border-[#3b0305]"
+                        : "bg-white text-neutral-700 border-gray-300 hover:border-[#3b0305] hover:text-[#3b0305]"
+                    }`}
+                  >
+                    {size}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </>
+      )}
+
+      {availableColors.length > 0 && (
+        <>
+          <div className="border-t border-gray-200" />
+          {/* Color Palette Filter */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h4 className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-700">
+                Color
+              </h4>
+              {currentColor && (
+                <button
+                  type="button"
+                  onClick={() => updateParam("color", null)}
+                  className="text-[11px] text-[#3b0305] font-semibold hover:underline cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {availableColors.map((color) => {
+                const isSelected =
+                  currentColor.toLowerCase() === color.name.toLowerCase();
+                return (
+                  <button
+                    key={color.name}
+                    type="button"
+                    onClick={() =>
+                      updateParam(
+                        "color",
+                        isSelected ? null : color.name.toLowerCase()
+                      )
+                    }
+                    className={`flex items-center gap-2 px-2.5 py-2 rounded border text-xs transition-all cursor-pointer ${
+                      isSelected
+                        ? "bg-[#3b0305]/5 text-[#3b0305] border-[#3b0305] font-semibold"
+                        : "bg-white text-neutral-700 border-gray-200 hover:border-gray-400"
+                    }`}
+                  >
+                    <span
+                      className="w-3.5 h-3.5 rounded-full border border-gray-300 flex-shrink-0"
+                      style={{ backgroundColor: color.hex }}
+                    />
+                    <span className="truncate">{color.name}</span>
+                    {isSelected && (
+                      <Check className="w-3 h-3 ml-auto text-[#3b0305] flex-shrink-0" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </>
+      )}
 
       <div className="border-t border-gray-200" />
 
@@ -256,10 +272,9 @@ export function ProductFilters({
           {(currentMinPrice || currentMaxPrice) && (
             <button
               type="button"
-              onClick={() => {
-                updateParam("minPrice", null);
-                updateParam("maxPrice", null);
-              }}
+              onClick={() =>
+                updateParams({ minPrice: null, maxPrice: null })
+              }
               className="text-[11px] text-[#3b0305] font-semibold hover:underline cursor-pointer"
             >
               Clear
@@ -271,10 +286,9 @@ export function ProductFilters({
             type="button"
             onClick={() => {
               if (currentMaxPrice === "700" && !currentMinPrice) {
-                updateParam("maxPrice", null);
+                updateParams({ minPrice: null, maxPrice: null });
               } else {
-                updateParam("minPrice", null);
-                updateParam("maxPrice", "700");
+                updateParams({ minPrice: null, maxPrice: "700" });
               }
             }}
             className={`py-2 px-3 text-xs rounded border text-left transition-all cursor-pointer ${
@@ -289,11 +303,9 @@ export function ProductFilters({
             type="button"
             onClick={() => {
               if (currentMinPrice === "700" && currentMaxPrice === "1200") {
-                updateParam("minPrice", null);
-                updateParam("maxPrice", null);
+                updateParams({ minPrice: null, maxPrice: null });
               } else {
-                updateParam("minPrice", "700");
-                updateParam("maxPrice", "1200");
+                updateParams({ minPrice: "700", maxPrice: "1200" });
               }
             }}
             className={`py-2 px-3 text-xs rounded border text-left transition-all cursor-pointer ${

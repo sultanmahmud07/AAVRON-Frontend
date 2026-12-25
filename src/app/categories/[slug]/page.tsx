@@ -3,11 +3,13 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import { getCategoryBySlug, getCategories } from "@/lib/services/category-service";
-import { getProducts } from "@/lib/services/product-service";
+import { getAllCatalogProducts, getProducts } from "@/lib/services/product-service";
 import { ProductFilterState, ProductSize, SortOption } from "@/types/product";
 import { ProductGrid } from "@/components/product/product-grid";
 import { ProductFilters } from "@/components/filters/product-filters";
 import { Breadcrumb } from "@/components/common/breadcrumb";
+
+export const dynamic = "force-dynamic";
 
 interface CategoryPageProps {
   params: Promise<{ slug: string }>;
@@ -18,13 +20,6 @@ interface CategoryPageProps {
     minPrice?: string;
     maxPrice?: string;
   }>;
-}
-
-export async function generateStaticParams() {
-  const categories = await getCategories();
-  return categories.map((cat) => ({
-    slug: cat.slug,
-  }));
 }
 
 export async function generateMetadata({
@@ -38,10 +33,10 @@ export async function generateMetadata({
   }
 
   return {
-    title: `${category.name} — ARVYNO Collection`,
+    title: `${category.name} Collection`,
     description: category.description,
     openGraph: {
-      title: `${category.name} | ARVYNO`,
+      title: category.name,
       description: category.description,
       images: [
         {
@@ -62,7 +57,12 @@ export default async function CategoryDetailPage({
   const { slug } = await params;
   const resolvedParams = await searchParams;
 
-  const category = await getCategoryBySlug(slug);
+  const [category, allCategories, allProducts] = await Promise.all([
+    getCategoryBySlug(slug),
+    getCategories(),
+    getAllCatalogProducts(),
+  ]);
+
   if (!category) {
     notFound();
   }
@@ -77,6 +77,28 @@ export default async function CategoryDetailPage({
   };
 
   const products = await getProducts(filters);
+
+  const availableSizes = Array.from(
+    new Set(
+      allProducts.flatMap((p) => [
+        ...p.sizes,
+        ...(p.variants || []).map((v) => v.optionName),
+      ])
+    )
+  ).filter(Boolean);
+
+  const colorMap = new Map<string, string>();
+  for (const p of allProducts) {
+    for (const c of p.colors) {
+      if (c.name && !colorMap.has(c.name.toLowerCase())) {
+        colorMap.set(c.name.toLowerCase(), c.hex || "#111111");
+      }
+    }
+  }
+  const availableColors = Array.from(colorMap.entries()).map(([lower, hex]) => ({
+    name: lower.replace(/\b\w/g, (ch) => ch.toUpperCase()),
+    hex,
+  }));
 
   return (
     <div className="min-h-screen bg-white pb-20">
@@ -105,7 +127,7 @@ export default async function CategoryDetailPage({
           </div>
           <div className="mt-3 space-y-2 max-w-2xl">
             <span className="text-[11px] uppercase tracking-[0.25em] font-bold text-white/80">
-              ARVYNO Collection
+              Collection
             </span>
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white">
               {category.name}
@@ -119,15 +141,24 @@ export default async function CategoryDetailPage({
 
       {/* Main Filter & Grid Section */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
-        <Suspense fallback={<div className="py-12 text-center text-xs text-neutral-500">Loading filters...</div>}>
+        <Suspense
+          fallback={
+            <div className="py-12 text-center text-xs text-neutral-500">
+              Loading filters...
+            </div>
+          }
+        >
           <ProductFilters
             totalCount={products.length}
             activeCategorySlug={category.slug}
+            categories={allCategories}
+            availableSizes={availableSizes}
+            availableColors={availableColors}
           >
             <ProductGrid
               products={products}
               columns={3}
-              emptyMessage={`No garments found in ${category.name} matching your active filters.`}
+              emptyMessage={`No products found in ${category.name} matching your active filters.`}
             />
           </ProductFilters>
         </Suspense>

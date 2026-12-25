@@ -4,19 +4,9 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import type { StorefrontCmsHeroBanner } from "@/lib/services/cms-service";
 
-interface HeroSlide {
-  id: string;
-  eyebrow: string;
-  headline: string;
-  subtitle: string;
-  ctaLabel: string;
-  ctaHref: string;
-  secondaryLabel: string;
-  secondaryHref: string;
-  image: string;
-  imageAlt: string;
-}
+type HeroSlide = StorefrontCmsHeroBanner;
 
 const HERO_SLIDES: HeroSlide[] = [
   {
@@ -30,6 +20,8 @@ const HERO_SLIDES: HeroSlide[] = [
     secondaryHref: "/categories/drop-shoulder",
     image: "/images/banners/banner-1.png",
     imageAlt: "ARVYNO Streetwear & Drop Shoulder Collection",
+    order: 0,
+    isActive: true,
   },
   {
     id: "slide-2",
@@ -42,6 +34,8 @@ const HERO_SLIDES: HeroSlide[] = [
     secondaryHref: "/categories/baggy-pants",
     image: "/images/banners/banner-2.png",
     imageAlt: "ARVYNO Heavyweight Winter Hoodie Collection",
+    order: 1,
+    isActive: true,
   },
   {
     id: "slide-3",
@@ -54,23 +48,33 @@ const HERO_SLIDES: HeroSlide[] = [
     secondaryHref: "/categories/acid-wash",
     image: "/images/banners/banner-3.png",
     imageAlt: "ARVYNO Signature Seasonal Collection",
+    order: 2,
+    isActive: true,
   },
 ];
 
 const AUTO_SLIDE_DURATION = 5500;
 
-export function HeroSection() {
+export function HeroSection({ slides }: { slides?: HeroSlide[] }) {
+  const activeSlides = React.useMemo(() => {
+    const list =
+      slides && slides.length > 0
+        ? slides.filter((s) => s.isActive !== false).sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+        : HERO_SLIDES;
+    return list.length > 0 ? list : HERO_SLIDES;
+  }, [slides]);
+
   const [currentSlide, setCurrentSlide] = useState(0);
   const touchStartX = useRef<number | null>(null);
   const touchEndX = useRef<number | null>(null);
 
   const nextSlide = useCallback(() => {
-    setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
-  }, []);
+    setCurrentSlide((prev) => (prev + 1) % activeSlides.length);
+  }, [activeSlides.length]);
 
   const prevSlide = useCallback(() => {
-    setCurrentSlide((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
-  }, []);
+    setCurrentSlide((prev) => (prev - 1 + activeSlides.length) % activeSlides.length);
+  }, [activeSlides.length]);
 
   useEffect(() => {
     const timer = setInterval(nextSlide, AUTO_SLIDE_DURATION);
@@ -94,7 +98,8 @@ export function HeroSection() {
     touchEndX.current = null;
   };
 
-  const activeSlide = HERO_SLIDES[currentSlide];
+  const safeIndex = currentSlide % activeSlides.length;
+  const activeSlide = activeSlides[safeIndex];
 
   return (
     <section
@@ -105,18 +110,18 @@ export function HeroSection() {
       onTouchEnd={handleTouchEnd}
     >
       {/* Full-Width Background Slides */}
-      {HERO_SLIDES.map((slide, index) => (
+      {activeSlides.map((slide, index) => (
         <div
           key={slide.id}
           className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
-            index === currentSlide
+            index === safeIndex
               ? "opacity-100 z-0"
               : "opacity-0 z-0 pointer-events-none"
           }`}
         >
           <Image
             src={slide.image}
-            alt={slide.imageAlt}
+            alt={slide.imageAlt || slide.headline}
             fill
             priority={index === 0}
             sizes="100vw"
@@ -158,20 +163,24 @@ export function HeroSection() {
 
           {/* Outlined Pill CTA matching Reference Hero ("SHOP NOW ->") */}
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            <Link
-              href={activeSlide.ctaHref}
-              className="inline-flex items-center gap-2 px-7 py-2.5 sm:py-3 rounded-full border border-white/85 bg-black/30 hover:bg-white text-white hover:text-[#3b0305] backdrop-blur-xs text-xs sm:text-sm font-semibold uppercase tracking-widest transition-all shadow-md"
-            >
-              <span>{activeSlide.ctaLabel}</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+            {activeSlide.ctaHref && (
+              <Link
+                href={activeSlide.ctaHref}
+                className="inline-flex items-center gap-2 px-7 py-2.5 sm:py-3 rounded-full border border-white/85 bg-black/30 hover:bg-white text-white hover:text-[#3b0305] backdrop-blur-xs text-xs sm:text-sm font-semibold uppercase tracking-widest transition-all shadow-md"
+              >
+                <span>{activeSlide.ctaLabel || "SHOP NOW"}</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            )}
 
-            <Link
-              href={activeSlide.secondaryHref}
-              className="inline-flex items-center gap-2 px-6 py-2.5 sm:py-3 rounded-full bg-[#3b0305]/90 hover:bg-[#52080b] border border-white/25 text-white text-xs sm:text-sm font-semibold uppercase tracking-wider transition-all shadow-md"
-            >
-              <span>{activeSlide.secondaryLabel}</span>
-            </Link>
+            {activeSlide.secondaryHref && activeSlide.secondaryLabel && (
+              <Link
+                href={activeSlide.secondaryHref}
+                className="inline-flex items-center gap-2 px-6 py-2.5 sm:py-3 rounded-full bg-[#3b0305]/90 hover:bg-[#52080b] border border-white/25 text-white text-xs sm:text-sm font-semibold uppercase tracking-wider transition-all shadow-md"
+              >
+                <span>{activeSlide.secondaryLabel}</span>
+              </Link>
+            )}
           </div>
         </div>
       </div>
@@ -196,14 +205,14 @@ export function HeroSection() {
 
       {/* Bottom Center Pagination Dots matching Reference */}
       <div className="absolute bottom-3.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
-        {HERO_SLIDES.map((slide, idx) => (
+        {activeSlides.map((slide, idx) => (
           <button
             key={slide.id}
             type="button"
             onClick={() => setCurrentSlide(idx)}
             aria-label={`Go to slide ${idx + 1}`}
             className={`rounded-full transition-all cursor-pointer ${
-              idx === currentSlide
+              idx === safeIndex
                 ? "w-6 h-2 bg-white shadow-sm"
                 : "w-2 h-2 bg-white/50 hover:bg-white/80"
             }`}

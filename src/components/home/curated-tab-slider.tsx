@@ -19,7 +19,13 @@ export function CuratedTabSlider({
   newArrivals,
   bestSellers,
 }: CuratedTabSliderProps) {
-  const [activeTab, setActiveTab] = useState<TabKey>("trending");
+  const initialTab: TabKey =
+    trendingProducts.length > 0
+      ? "trending"
+      : newArrivals.length > 0
+        ? "new"
+        : "bestsellers";
+  const [activeTab, setActiveTab] = useState<TabKey>(initialTab);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [itemsPerView, setItemsPerView] = useState(4);
 
@@ -103,6 +109,14 @@ export function CuratedTabSlider({
   };
 
   const meta = getTabMeta();
+
+  if (
+    trendingProducts.length === 0 &&
+    newArrivals.length === 0 &&
+    bestSellers.length === 0
+  ) {
+    return null;
+  }
 
   return (
     <section className="py-12 sm:py-16 bg-[#fafafa] border-b border-gray-200 overflow-hidden">

@@ -4,6 +4,8 @@ import { ProductGrid } from "@/components/product/product-grid";
 import { Breadcrumb } from "@/components/common/breadcrumb";
 import { Search } from "lucide-react";
 
+export const dynamic = "force-dynamic";
+
 interface SearchPageProps {
   searchParams: Promise<{ q?: string }>;
 }

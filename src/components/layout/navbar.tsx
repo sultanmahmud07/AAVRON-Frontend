@@ -5,8 +5,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { BRAND, NAV_LINKS } from "@/lib/constants";
-import { PRODUCTS } from "@/data/products";
-import { CATEGORIES } from "@/data/categories";
+import type { StorefrontCmsConfig } from "@/lib/services/cms-service";
+import { searchCatalogProducts } from "@/lib/services/product-service";
+import type { Category } from "@/types/category";
+import type { Product } from "@/types/product";
 import { formatPrice } from "@/lib/utils";
 import { useCart } from "@/hooks/use-cart";
 import { useWishlist } from "@/hooks/use-wishlist";
@@ -23,32 +25,77 @@ import {
   ArrowRight,
 } from "lucide-react";
 
-export function Navbar() {
+export function Navbar({
+  cms,
+  categories = [],
+}: {
+  cms?: StorefrontCmsConfig;
+  categories?: Category[];
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const { summary, toggleCart, isLoaded: isCartLoaded } = useCart();
   const { wishlist, isLoaded: isWishlistLoaded } = useWishlist();
 
+  const navLinks = useMemo(() => {
+    if (cms?.navbar?.items && cms.navbar.items.length > 0) {
+      return [...cms.navbar.items]
+        .filter((i) => i.isVisible !== false)
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+        .map((i) => ({ name: i.label, href: i.href }));
+    }
+    return NAV_LINKS;
+  }, [cms]);
+
+  const featuredCats = useMemo(() => {
+    if (
+      cms?.featuredCategories?.items &&
+      cms.featuredCategories.items.length > 0 &&
+      !cms.featuredCategories.showAllActiveCategories
+    ) {
+      return [...cms.featuredCategories.items]
+        .filter((c) => c.isVisible !== false)
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+        .slice(0, 4);
+    }
+    return categories.slice(0, 4);
+  }, [cms, categories]);
+
+  const phoneDisplay = cms?.navbar?.phone || BRAND.contact.phoneDisplay;
+  const customLogo = cms?.navbar?.logo;
+  const brandTitle = cms?.navbar?.brandName || BRAND.name;
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
   const [langLabel, setLangLabel] = useState<"EN" | "BN">("EN");
+  const [quickResults, setQuickResults] = useState<Product[]>([]);
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
   const cartCount = isCartLoaded ? summary.itemCount : 0;
   const wishlistCount = isWishlistLoaded ? wishlist.length : 0;
 
-  // Live instant search preview matching header search input
-  const quickResults = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return [];
-    return PRODUCTS.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q) ||
-        p.tags.some((t) => t.toLowerCase().includes(q))
-    ).slice(0, 5);
+  // Live debounced header search against database catalog
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (!q) return;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      searchCatalogProducts(q, 5, controller.signal).then((items) => {
+        if (!controller.signal.aborted) {
+          setQuickResults(items);
+        }
+      });
+    }, 220);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [searchQuery]);
+
+  const visibleQuickResults = searchQuery.trim() ? quickResults : [];
 
   // Close instant search dropdown when clicking outside
   useEffect(() => {
@@ -105,9 +152,19 @@ export function Navbar() {
               <Link
                 href="/"
                 className="inline-flex items-center focus:outline-none hover:opacity-90 transition-opacity"
-                aria-label="ARVYNO Home"
+                aria-label={`${brandTitle} Home`}
               >
-                <BrandLogo size="md" />
+                {customLogo ? (
+                  <Image
+                    src={customLogo}
+                    alt={brandTitle}
+                    width={140}
+                    height={38}
+                    className="h-8 sm:h-9 w-auto object-contain"
+                  />
+                ) : (
+                  <BrandLogo size="md" />
+                )}
               </Link>
             </div>
 
@@ -141,9 +198,9 @@ export function Navbar() {
               {/* Live Instant Results Popover */}
               {searchFocused && searchQuery.trim().length > 0 && (
                 <div className="absolute left-0 right-0 top-full mt-2 bg-white text-neutral-900 rounded-xl border border-gray-200 shadow-2xl overflow-hidden z-50">
-                  {quickResults.length > 0 ? (
+                  {visibleQuickResults.length > 0 ? (
                     <div className="divide-y divide-gray-100">
-                      {quickResults.map((product) => (
+                      {visibleQuickResults.map((product) => (
                         <Link
                           key={product.id}
                           href={`/products/${product.slug}`}
@@ -206,7 +263,7 @@ export function Navbar() {
                     Call Us Now
                   </span>
                   <span className="text-xs font-semibold tracking-wide">
-                    {BRAND.contact.phoneDisplay}
+                    {phoneDisplay}
                   </span>
                 </div>
               </a>
@@ -285,7 +342,7 @@ export function Navbar() {
             aria-label="Category Navigation"
             className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 overflow-x-auto no-scrollbar py-2.5"
           >
-            {NAV_LINKS.map((link) => {
+            {navLinks.map((link) => {
               const isActive =
                 link.href === "/"
                   ? pathname === "/"
@@ -337,7 +394,7 @@ export function Navbar() {
 
               {/* Quick Navigation Links */}
               <nav className="p-4 space-y-1">
-                {NAV_LINKS.map((link) => {
+                {navLinks.map((link) => {
                   const isActive = pathname === link.href;
                   return (
                     <Link
@@ -362,7 +419,7 @@ export function Navbar() {
                   Shop By Category
                 </p>
                 <div className="grid grid-cols-2 gap-2">
-                  {CATEGORIES.slice(0, 4).map((cat) => (
+                  {featuredCats.map((cat) => (
                     <Link
                       key={cat.id}
                       href={`/categories/${cat.slug}`}
@@ -371,7 +428,7 @@ export function Navbar() {
                     >
                       <div className="relative w-9 h-9 rounded overflow-hidden flex-shrink-0 bg-white">
                         <Image
-                          src={cat.image}
+                          src={cat.image || "/images/banners/banner-1.png"}
                           alt={cat.name}
                           fill
                           sizes="36px"

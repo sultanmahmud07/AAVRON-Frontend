@@ -23,7 +23,7 @@ export function ProductCard({ product, priorityImage = false }: ProductCardProps
   const [selectedColor, setSelectedColor] = useState(
     product.colors[0]?.name || "Default"
   );
-  const [selectedSize] = useState<ProductSize>(product.sizes[0] || "M");
+  const [selectedSize] = useState<ProductSize>(product.sizes[0] || "Standard");
   const [isAdded, setIsAdded] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
 

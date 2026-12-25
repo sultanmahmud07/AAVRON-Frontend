@@ -4,10 +4,16 @@ import React, { useState } from "react";
 import { ANNOUNCEMENT_MESSAGE } from "@/lib/constants";
 import { X } from "lucide-react";
 
-export function AnnouncementBar() {
+export function AnnouncementBar({
+  text = ANNOUNCEMENT_MESSAGE,
+  enabled = true,
+}: {
+  text?: string;
+  enabled?: boolean;
+}) {
   const [isVisible, setIsVisible] = useState(true);
 
-  if (!isVisible) return null;
+  if (!enabled || !isVisible || !text) return null;
 
   return (
     <div
@@ -15,7 +21,7 @@ export function AnnouncementBar() {
       className="relative bg-[#280203] border-b border-white/10 text-[11px] font-medium tracking-wider text-white/90 py-1.5 px-4 uppercase text-center overflow-hidden z-50 print:hidden"
     >
       <div className="max-w-7xl mx-auto flex items-center justify-center gap-2">
-        <span className="truncate">{ANNOUNCEMENT_MESSAGE}</span>
+        <span className="truncate">{text}</span>
       </div>
       <button
         onClick={() => setIsVisible(false)}

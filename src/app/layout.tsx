@@ -2,6 +2,9 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { Navbar } from "@/components/layout/navbar";
+import { AnnouncementBar } from "@/components/layout/announcement-bar";
+import { getStorefrontCms } from "@/lib/services/cms-service";
+import { getCategories } from "@/lib/services/category-service";
 import { Footer } from "@/components/layout/footer";
 import { CartDrawer } from "@/components/cart/cart-drawer";
 import { SearchOverlay } from "@/components/search/search-overlay";
@@ -99,11 +102,16 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const [cms, categories] = await Promise.all([
+    getStorefrontCms(),
+    getCategories(),
+  ]);
+
   return (
     <html
       lang="en"
@@ -118,11 +126,15 @@ export default function RootLayout({
         <Providers>
           <OrganizationJsonLd />
           <WebSiteJsonLd />
-          <Navbar />
+          <AnnouncementBar
+            enabled={cms.announcementBar.enabled}
+            text={cms.announcementBar.text}
+          />
+          <Navbar cms={cms} categories={categories} />
           <main className="flex-1 w-full bg-white">{children}</main>
           <Footer />
           <CartDrawer />
-          <SearchOverlay />
+          <SearchOverlay categories={categories} />
           <FloatingActions />
         </Providers>
       </body>
