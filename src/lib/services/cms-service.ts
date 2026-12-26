@@ -59,6 +59,20 @@ export interface StorefrontCmsLookbookItem {
   href?: string;
 }
 
+export interface StorefrontCmsCuratedTabItem {
+  id: string;
+  label: string;
+  title?: string;
+  subtitle?: string;
+  sourceType: StorefrontCmsProductSourceType;
+  categorySlug?: string;
+  productIds?: string[];
+  limit?: number;
+  viewAllLabel?: string;
+  viewAllHref?: string;
+  order: number;
+}
+
 export interface StorefrontCmsHomeSection {
   id: string;
   type: StorefrontCmsSectionType;
@@ -77,6 +91,7 @@ export interface StorefrontCmsHomeSection {
   socialHandle?: string;
   socialUrl?: string;
   lookbookItems?: StorefrontCmsLookbookItem[];
+  tabs?: StorefrontCmsCuratedTabItem[];
   order: number;
   isVisible: boolean;
 }

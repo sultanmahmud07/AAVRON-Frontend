@@ -4,7 +4,8 @@ import React, { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useParams } from "next/navigation";
-import { getOrderById } from "@/lib/services/order-service";
+import { formatOrderForWhatsApp, getOrderById } from "@/lib/services/order-service";
+import { generateOrderInvoicePdfBlob, generateOrderInvoicePdfFile } from "@/lib/invoice-pdf";
 import { Order } from "@/types/order";
 import { formatPrice, formatCustomerAddress, generateWhatsAppOrderUrl } from "@/lib/utils";
 import { DELIVERY_CONFIG, BRAND } from "@/lib/constants";
@@ -21,6 +22,8 @@ import {
   Sparkles,
   MessageCircle,
   ExternalLink,
+  Download,
+  Paperclip,
 } from "lucide-react";
 
 function formatInvoiceDate(isoDate?: string) {
@@ -55,6 +58,7 @@ export default function OrderSuccessPage() {
 
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
+  const [pdfNotice, setPdfNotice] = useState<string>("");
 
   const hasTrackedPurchase = useRef(false);
   useEffect(() => {
@@ -286,30 +290,114 @@ export default function OrderSuccessPage() {
               </p>
             </div>
 
-            {order && (
-              <div className="pt-2 max-w-lg mx-auto">
-                <div className="p-5 rounded-lg bg-green-50 border border-green-200 space-y-3 text-center">
-                  <p className="text-xs text-neutral-700 leading-relaxed">
-                    Send your order details directly to our official WhatsApp (
-                    <span className="font-bold text-neutral-900">
-                      {BRAND.contact.whatsappDisplay}
-                    </span>
-                    ) for priority dispatch and color selection.
-                  </p>
+            {order && (() => {
+              const siteOrigin =
+                process.env.NEXT_PUBLIC_SITE_URL ||
+                (typeof window !== "undefined" ? window.location.origin : BRAND.siteUrl);
+              const whatsappUrl = generateWhatsAppOrderUrl(
+                order,
+                BRAND.contact.whatsapp,
+                siteOrigin
+              );
 
-                  <a
-                    href={generateWhatsAppOrderUrl(order, BRAND.contact.whatsapp)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full sm:w-auto px-6 py-3 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold text-xs uppercase tracking-wider rounded shadow-sm transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                    <span>Send Order to WhatsApp ({BRAND.contact.whatsappDisplay})</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+              const triggerBlobDownload = (blob: Blob) => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `ARVYNO-Invoice-${order.id}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+              };
+
+              const handleDownloadPdf = () => {
+                const blob = generateOrderInvoicePdfBlob(order);
+                triggerBlobDownload(blob);
+                setPdfNotice("Invoice PDF downloaded. You can attach it in your WhatsApp chat.");
+              };
+
+              const handleSendWhatsAppWithPdf = async () => {
+                const pdfFile = generateOrderInvoicePdfFile(order);
+                const text = formatOrderForWhatsApp(order, siteOrigin);
+
+                if (
+                  typeof navigator !== "undefined" &&
+                  typeof navigator.share === "function" &&
+                  typeof navigator.canShare === "function" &&
+                  navigator.canShare({ files: [pdfFile] })
+                ) {
+                  try {
+                    await navigator.share({
+                      title: `ARVYNO Order #${order.id}`,
+                      text,
+                      files: [pdfFile],
+                    });
+                    return;
+                  } catch (err) {
+                    if (err instanceof Error && err.name === "AbortError") return;
+                  }
+                }
+
+                // Desktop fallback: download PDF client-side + open WhatsApp with product links
+                triggerBlobDownload(pdfFile);
+                setPdfNotice(
+                  `Downloaded ARVYNO-Invoice-${order.id}.pdf — drag & drop or attach it inside the opened WhatsApp chat.`
+                );
+                window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+              };
+
+              return (
+                <div className="pt-2 max-w-xl mx-auto">
+                  <div className="p-5 rounded-lg bg-green-50 border border-green-200 space-y-3 text-center">
+                    <p className="text-xs text-neutral-700 leading-relaxed">
+                      Send your order details with product links directly to our official WhatsApp (
+                      <span className="font-bold text-neutral-900">
+                        {BRAND.contact.whatsappDisplay}
+                      </span>
+                      ) or attach the PDF invoice.
+                    </p>
+
+                    <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5">
+                      <a
+                        href={whatsappUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full sm:w-auto px-5 py-3 bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold text-xs uppercase tracking-wider rounded shadow-sm transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <MessageCircle className="w-4 h-4" />
+                        <span>Send to WhatsApp</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+
+                      <button
+                        type="button"
+                        onClick={handleSendWhatsAppWithPdf}
+                        className="w-full sm:w-auto px-5 py-3 bg-[#3b0305] hover:bg-[#52080b] text-white font-bold text-xs uppercase tracking-wider rounded shadow-sm transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <Paperclip className="w-4 h-4" />
+                        <span>WhatsApp + PDF Invoice</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleDownloadPdf}
+                        className="w-full sm:w-auto px-4 py-3 bg-white hover:bg-neutral-50 text-neutral-900 border border-neutral-300 font-bold text-xs uppercase tracking-wider rounded shadow-xs transition-colors inline-flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <Download className="w-4 h-4" />
+                        <span>PDF</span>
+                      </button>
+                    </div>
+
+                    {pdfNotice && (
+                      <p className="text-[11px] font-medium text-green-800 pt-1">
+                        {pdfNotice}
+                      </p>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
 
           {order ? (

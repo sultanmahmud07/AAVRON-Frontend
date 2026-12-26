@@ -116,6 +116,7 @@ export async function createOrder(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         ...(vendorId ? { vendor: vendorId } : {}),
+        source: "WEBSITE",
         items: items.map((item) => ({
           product: item.productId,
           name: item.name,
@@ -137,7 +138,7 @@ export async function createOrder(
           notes: customer.deliveryNote || "",
         },
         deliveryZone: customer.zone as DeliveryZone,
-        paymentMethod: "cod",
+        paymentMethod: "COD",
         subtotal,
         shippingCost: deliveryFee,
         deliveryFee,

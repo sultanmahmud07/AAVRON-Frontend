@@ -13,7 +13,7 @@ export const BRAND = {
     phone: "01327-357894",
     phoneDisplay: "01327-357894",
     phoneRaw: "+8801327357894",
-    whatsapp: "01886-957897",
+    whatsapp: "8801886957897",
     whatsappDisplay: "01886-957897",
     whatsappLink: "https://wa.me/8801886957897",
     email: "info@arvynobd.com",

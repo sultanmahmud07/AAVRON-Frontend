@@ -12,7 +12,10 @@ import { PromoBanner } from "@/components/home/promo-banner";
 import { SocialGallery } from "@/components/home/social-gallery";
 import { NewsletterSection } from "@/components/home/newsletter-section";
 import { ProductSliderSection } from "@/components/home/product-slider-section";
-import { CuratedTabSlider } from "@/components/home/curated-tab-slider";
+import {
+  CuratedTabSlider,
+  ResolvedCuratedTab,
+} from "@/components/home/curated-tab-slider";
 import { OrganizationJsonLd, WebSiteJsonLd } from "@/components/common/json-ld";
 
 export const dynamic = "force-dynamic";
@@ -67,11 +70,17 @@ export default async function HomePage() {
   const hasExplicitHeroSlot = (cms.homeSections || []).some(
     (s) => s.type === "runway_hero" || s.type === "hero"
   );
+  const hasExplicitCategoriesSlot = (cms.homeSections || []).some(
+    (s) => s.type === "featured_categories"
+  );
   const hasExplicitRunwaySection = orderedSections.some(
     (s) => s.type === "runway_hero"
   );
   const useRunwayForHeroSlot = !hasExplicitRunwaySection && hasRealRunwayLooks;
   const shouldPrependRunwayHero = hasRealRunwayLooks && !hasExplicitHeroSlot;
+  const shouldRenderDefaultCategories =
+    !hasExplicitCategoriesSlot &&
+    (categories.length > 0 || (cms.featuredCategories?.items || []).length > 0);
 
   return (
     <>
@@ -80,6 +89,13 @@ export default async function HomePage() {
 
       {shouldPrependRunwayHero && (
         <RunwayHeroSection cmsRunway={cms.runwayHero} products={allProducts} />
+      )}
+
+      {shouldRenderDefaultCategories && (
+        <FeaturedCategories
+          config={cms.featuredCategories}
+          categories={categories}
+        />
       )}
 
       {orderedSections.map((section) => {
@@ -115,15 +131,57 @@ export default async function HomePage() {
               />
             );
 
-          case "curated_tabs":
+          case "curated_tabs": {
+            const configuredTabs: ResolvedCuratedTab[] | undefined =
+              section.tabs && section.tabs.length > 0
+                ? [...section.tabs]
+                    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+                    .map((tab) => {
+                      const resolvedProds = resolveSectionProducts(allProducts, {
+                        ...section,
+                        sourceType: tab.sourceType,
+                        categorySlug: tab.categorySlug,
+                        productIds: tab.productIds,
+                        limit: tab.limit || 8,
+                      });
+                      const defaultHref =
+                        tab.sourceType === "category" && tab.categorySlug
+                          ? `/categories/${tab.categorySlug}`
+                          : tab.sourceType === "trending"
+                            ? "/products?sort=trending"
+                            : tab.sourceType === "new_arrivals"
+                              ? "/categories/new-arrivals"
+                              : tab.sourceType === "best_sellers"
+                                ? "/categories/best-sellers"
+                                : "/products";
+
+                      return {
+                        id: tab.id,
+                        label: tab.label,
+                        title: tab.title || section.title || tab.label,
+                        subtitle:
+                          tab.subtitle || section.subtitle || "Curated Picks",
+                        viewAllLabel:
+                          tab.viewAllLabel || `View All ${tab.label}`,
+                        viewAllHref: tab.viewAllHref || defaultHref,
+                        sourceType: tab.sourceType,
+                        products: resolvedProds,
+                      };
+                    })
+                : undefined;
+
             return (
               <CuratedTabSlider
                 key={section.id}
+                tabs={configuredTabs}
+                sectionTitle={section.title}
+                sectionSubtitle={section.subtitle}
                 trendingProducts={trendingProducts}
                 newArrivals={newArrivals}
                 bestSellers={bestSellers}
               />
             );
+          }
 
           case "product_slider": {
             const sectionProducts = resolveSectionProducts(allProducts, section);

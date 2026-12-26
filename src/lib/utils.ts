@@ -55,10 +55,7 @@ export function formatCustomerAddress(customer: OrderAddressFields): string {
     : base;
 }
 
-/**
- * Formats an order into a clean, professional WhatsApp text invoice
- */
-export function formatOrderForWhatsApp(order: {
+export interface WhatsAppOrderPayload {
   id: string;
   customer: OrderAddressFields & {
     fullName: string;
@@ -67,6 +64,8 @@ export function formatOrderForWhatsApp(order: {
     deliveryNote?: string;
   };
   items: Array<{
+    productId?: string;
+    slug?: string;
     name: string;
     size: string;
     color: string;
@@ -76,12 +75,25 @@ export function formatOrderForWhatsApp(order: {
   subtotal: number;
   deliveryFee: number;
   total: number;
-}): string {
+}
+
+/**
+ * Formats an order into a clean, professional WhatsApp text invoice with clickable product links.
+ */
+export function formatOrderForWhatsApp(
+  order: WhatsAppOrderPayload,
+  siteUrl: string = "https://www.arvynobd.com"
+): string {
+  const baseSiteUrl = siteUrl.replace(/\/$/, "");
+
   const itemsText = order.items
-    .map(
-      (item, idx) =>
-        `${idx + 1}. *${item.name}*\n   • Size: ${item.size} | Color: ${item.color}\n   • Qty: ${item.quantity} × ৳${item.price} = ৳${item.price * item.quantity}`
-    )
+    .map((item, idx) => {
+      const slugOrId = (item.slug || item.productId || "").trim();
+      const linkLine = slugOrId
+        ? `\n   • Product Link: ${baseSiteUrl}/products/${encodeURIComponent(slugOrId)}`
+        : "";
+      return `${idx + 1}. *${item.name}*\n   • Size: ${item.size} | Color: ${item.color}\n   • Qty: ${item.quantity} × ৳${item.price} = ৳${item.price * item.quantity}${linkLine}`;
+    })
     .join("\n\n");
 
   const zoneLabel =
@@ -114,36 +126,37 @@ ${itemsText}
 💰 *Total Payable (COD):* ৳${order.total}
 💳 *Payment Method:* Cash on Delivery
 ━━━━━━━━━━━━━━━━━━━━━━━━
-🌐 *Ordered via:* https://www.arvynobd.com`;
+🌐 *Ordered via:* ${baseSiteUrl}`;
+}
+
+/**
+ * Normalizes a WhatsApp phone number (or wa.me URL) to international digits-only E.164 format.
+ * Example: "01886-957897" -> "8801886957897"
+ */
+export function normalizeWhatsAppNumber(rawNumber: string = "8801886957897"): string {
+  const withoutUrl = rawNumber.replace(/^https?:\/\/(wa\.me|api\.whatsapp\.com\/send\/?\?phone=)\/?/i, "");
+  let digits = withoutUrl.replace(/[^0-9]/g, "");
+
+  // Add Bangladesh country code ("88") when given local 11-digit 01XXXXXXXXX number
+  if (digits.startsWith("01") && digits.length === 11) {
+    digits = `88${digits}`;
+  } else if (digits.startsWith("00") && digits.length > 4) {
+    digits = digits.slice(2);
+  }
+
+  return digits || "8801886957897";
 }
 
 /**
  * Generates direct WhatsApp chat URL with prefilled order text
  */
 export function generateWhatsAppOrderUrl(
-  order: {
-    id: string;
-    customer: OrderAddressFields & {
-      fullName: string;
-      phone: string;
-      zone: string;
-      deliveryNote?: string;
-    };
-    items: Array<{
-      name: string;
-      size: string;
-      color: string;
-      quantity: number;
-      price: number;
-    }>;
-    subtotal: number;
-    deliveryFee: number;
-    total: number;
-  },
-  whatsappNumber: string = "8801886957897"
+  order: WhatsAppOrderPayload,
+  whatsappNumber: string = "8801886957897",
+  siteUrl?: string
 ): string {
-  const message = formatOrderForWhatsApp(order);
-  const cleanNumber = whatsappNumber.replace(/[^0-9]/g, "");
+  const message = formatOrderForWhatsApp(order, siteUrl);
+  const cleanNumber = normalizeWhatsAppNumber(whatsappNumber);
   return `https://wa.me/${cleanNumber}?text=${encodeURIComponent(message)}`;
 }
 
