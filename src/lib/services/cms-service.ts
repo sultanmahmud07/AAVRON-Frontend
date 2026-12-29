@@ -1,5 +1,5 @@
 import { getStorefrontApiUrl, getStorefrontVendorParams } from "@/lib/api-config";
-import { ANNOUNCEMENT_MESSAGE, BRAND, NAV_LINKS } from "@/lib/constants";
+import { ANNOUNCEMENT_MESSAGE, BRAND, DELIVERY_CONFIG, NAV_LINKS } from "@/lib/constants";
 
 export type StorefrontCmsSectionType =
   | "hero"
@@ -147,8 +147,11 @@ export interface StorefrontCmsFeaturedCategory {
 }
 
 export interface StorefrontCmsConfig {
+  vendorId?: string;
+  branchId?: string;
   announcementBar: {
     enabled: boolean;
+    freeDeliveryThreshold?: number;
     text: string;
   };
   navbar: {
@@ -178,6 +181,7 @@ export interface StorefrontCmsConfig {
 export const STATIC_CMS_FALLBACK: StorefrontCmsConfig = {
   announcementBar: {
     enabled: true,
+    freeDeliveryThreshold: DELIVERY_CONFIG.freeDeliveryThreshold,
     text: ANNOUNCEMENT_MESSAGE,
   },
   navbar: {
@@ -368,10 +372,26 @@ export async function getStorefrontCms(): Promise<StorefrontCmsConfig> {
       signal: AbortSignal.timeout(4000),
     });
     if (!res.ok) return STATIC_CMS_FALLBACK;
-    const json = (await res.json()) as { data?: Partial<StorefrontCmsConfig> };
+    const json = (await res.json()) as {
+      data?: Partial<StorefrontCmsConfig> & {
+        vendor?: string | { _id?: string };
+        branch?: string | { _id?: string };
+      };
+    };
     if (!json?.data) return STATIC_CMS_FALLBACK;
 
+    const resolvedVendorId =
+      typeof json.data.vendor === "string"
+        ? json.data.vendor
+        : json.data.vendor?._id || vendorId || undefined;
+    const resolvedBranchId =
+      typeof json.data.branch === "string"
+        ? json.data.branch
+        : json.data.branch?._id || undefined;
+
     return {
+      vendorId: resolvedVendorId,
+      branchId: resolvedBranchId,
       announcementBar:
         json.data.announcementBar || STATIC_CMS_FALLBACK.announcementBar,
       navbar: {

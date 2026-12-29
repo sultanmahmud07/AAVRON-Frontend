@@ -178,23 +178,51 @@ export async function getProducts(
   if (!filters) return results;
 
   if (filters.category) {
-    const cat = filters.category.toLowerCase();
-    if (cat === "new-arrivals") {
-      results = results.filter((p) => p.isNew);
-    } else if (cat === "best-sellers") {
+    const cat = filters.category.toLowerCase().trim();
+    if (cat === "new-arrivals" || cat === "new-collection" || cat === "new-drop" || cat === "new-drops") {
+      const flagged = results.filter((p) => p.isNew);
+      results =
+        flagged.length > 0
+          ? flagged
+          : [...results].sort(
+              (a, b) =>
+                new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+            );
+    } else if (cat === "best-sellers" || cat === "bestsellers") {
       results = results.filter((p) => p.isBestSeller);
-    } else if (cat === "trending") {
+    } else if (cat === "trending" || cat === "trending-now") {
       results = results.filter((p) => p.isTrending);
     } else if (cat === "featured") {
       results = results.filter((p) => p.isFeatured);
+    } else if (
+      cat === "special-offers" ||
+      cat === "offers" ||
+      cat === "deals" ||
+      cat === "sale" ||
+      cat === "flash-sale"
+    ) {
+      results = results.filter(
+        (p) =>
+          (typeof p.compareAtPrice === "number" && p.compareAtPrice > p.price) ||
+          p.tags.some((t) =>
+            ["offer", "sale", "discount", "special", "deal"].includes(t.toLowerCase())
+          )
+      );
     } else {
+      const catWords = cat.replace(/-/g, " ");
       results = results.filter(
         (p) =>
           p.categorySlug.toLowerCase() === cat ||
           p.category.toLowerCase() === cat ||
           p.categorySlug.toLowerCase().includes(cat) ||
-          p.category.toLowerCase().includes(cat) ||
-          p.tags.some((t) => t.toLowerCase() === cat)
+          p.category.toLowerCase().includes(catWords) ||
+          p.name.toLowerCase().includes(catWords) ||
+          p.tags.some(
+            (t) =>
+              t.toLowerCase() === cat ||
+              t.toLowerCase() === catWords ||
+              t.toLowerCase().includes(catWords)
+          )
       );
     }
   }

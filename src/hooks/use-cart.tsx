@@ -27,7 +27,13 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-export function CartProvider({ children }: { children: React.ReactNode }) {
+export function CartProvider({
+  children,
+  freeDeliveryThreshold: configuredThreshold,
+}: {
+  children: React.ReactNode;
+  freeDeliveryThreshold?: number;
+}) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
   const [isLoaded, setIsLoaded] = useState<boolean>(false);
@@ -126,8 +132,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       0
     );
     const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
-    const freeDeliveryThreshold = DELIVERY_CONFIG.freeDeliveryThreshold;
-    const isFreeDelivery = subtotal >= freeDeliveryThreshold && subtotal > 0;
+    const freeDeliveryThreshold =
+      typeof configuredThreshold === "number" && configuredThreshold >= 0
+        ? configuredThreshold
+        : DELIVERY_CONFIG.freeDeliveryThreshold;
+    const isFreeDelivery =
+      subtotal > 0 && (freeDeliveryThreshold === 0 || subtotal >= freeDeliveryThreshold);
     const deliveryFee = items.length === 0 ? 0 : isFreeDelivery ? 0 : DELIVERY_CONFIG.insideDhaka;
     const amountNeededForFreeDelivery = Math.max(0, freeDeliveryThreshold - subtotal);
     const discount = 0;
@@ -142,7 +152,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       freeDeliveryThreshold,
       amountNeededForFreeDelivery,
     };
-  }, [items]);
+  }, [items, configuredThreshold]);
 
   return (
     <CartContext.Provider

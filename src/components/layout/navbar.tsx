@@ -136,7 +136,7 @@ export function Navbar({
       {/* Two-Tier Deep Maroon Header matching Reference Theme */}
       <header className="sticky top-0 z-40 w-full bg-[#3b0305] text-white shadow-md print:hidden">
         {/* Tier 1: Brand Wordmark + Pill Search + Call Us + Utility Icons */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-3.5">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 md:py-1 py-3.5">
           <div className="flex items-center justify-between gap-3 sm:gap-5">
             {/* Left: Mobile Menu Trigger + Brand Wordmark */}
             <div className="flex items-center gap-2.5 flex-shrink-0">
@@ -160,7 +160,7 @@ export function Navbar({
                     alt={brandTitle}
                     width={140}
                     height={38}
-                    className="h-8 sm:h-9 w-auto object-contain"
+                    className="h-9 md:h-14 w-auto object-contain"
                   />
                 ) : (
                   <BrandLogo size="md" />
@@ -340,16 +340,16 @@ export function Navbar({
         <div className="hidden lg:block border-t border-white/15 bg-[#330204]">
           <nav
             aria-label="Category Navigation"
-            className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 overflow-x-auto no-scrollbar py-2.5"
+            className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-center gap-x-5 xl:gap-x-7 gap-y-2 py-2.5"
           >
             {navLinks.map((link) => {
               const isActive =
-                link.href === "/"
-                  ? pathname === "/"
+                link.href === "/" || link.href === "/categories"
+                  ? pathname === link.href
                   : pathname === link.href ||
-                  (link.href !== "/products" &&
-                    !link.href.includes("?") &&
-                    pathname.startsWith(link.href));
+                    (link.href !== "/products" &&
+                      !link.href.includes("?") &&
+                      pathname.startsWith(`${link.href}/`));
 
               return (
                 <Link

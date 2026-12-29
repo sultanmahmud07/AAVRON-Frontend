@@ -123,7 +123,7 @@ export default async function RootLayout({
         <GoogleTagManager />
         <GoogleAnalytics />
 
-        <Providers>
+        <Providers freeDeliveryThreshold={cms.announcementBar.freeDeliveryThreshold}>
           <OrganizationJsonLd />
           <WebSiteJsonLd />
           <AnnouncementBar
@@ -132,7 +132,7 @@ export default async function RootLayout({
           />
           <Navbar cms={cms} categories={categories} />
           <main className="flex-1 w-full bg-white">{children}</main>
-          <Footer />
+          <Footer cms={cms} categories={categories} />
           <CartDrawer />
           <SearchOverlay categories={categories} />
           <FloatingActions />

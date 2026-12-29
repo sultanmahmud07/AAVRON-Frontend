@@ -101,9 +101,11 @@ export function ProductFilters({
   const getCategoryTitle = (slug: string) => {
     if (slug === "trending") return "Trending";
     if (slug === "new-arrivals") return "New Arrivals";
+    if (slug === "new-collection") return "New Collection";
     if (slug === "best-sellers") return "Best Sellers";
+    if (slug === "special-offers" || slug === "offers") return "Special Offers";
     const found = categories.find((c) => c.slug === slug);
-    return found ? found.name : slug;
+    return found ? found.name : slug.replace(/-/g, " ");
   };
 
   const filterContent = (

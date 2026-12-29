@@ -76,7 +76,10 @@ export default function CheckoutPage() {
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const isFreeDelivery = summary.subtotal >= DELIVERY_CONFIG.freeDeliveryThreshold;
+  const isFreeDelivery =
+    summary.subtotal > 0 &&
+    (summary.freeDeliveryThreshold === 0 ||
+      summary.subtotal >= summary.freeDeliveryThreshold);
   const currentDeliveryFee =
     summary.subtotal === 0
       ? 0

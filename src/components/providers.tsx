@@ -6,9 +6,15 @@ import { WishlistProvider } from "@/hooks/use-wishlist";
 import { SearchProvider } from "@/hooks/use-search";
 import { SmoothScroll } from "@/components/common/smooth-scroll";
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({
+  children,
+  freeDeliveryThreshold,
+}: {
+  children: React.ReactNode;
+  freeDeliveryThreshold?: number;
+}) {
   return (
-    <CartProvider>
+    <CartProvider freeDeliveryThreshold={freeDeliveryThreshold}>
       <WishlistProvider>
         <SearchProvider>
           <SmoothScroll />
@@ -18,4 +24,3 @@ export function Providers({ children }: { children: React.ReactNode }) {
     </CartProvider>
   );
 }
-

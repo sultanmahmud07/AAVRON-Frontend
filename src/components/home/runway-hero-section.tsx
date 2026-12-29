@@ -104,8 +104,8 @@ export function RunwayHeroSection({
               matchedProduct.sizes.length > 0
                 ? matchedProduct.sizes
                 : (matchedProduct.variants || [])
-                    .map((v) => v.optionName)
-                    .filter(Boolean);
+                  .map((v) => v.optionName)
+                  .filter(Boolean);
 
             return {
               id: rawItem.id || `item-${lIdx}-${iIdx}`,
@@ -570,9 +570,9 @@ export function RunwayHeroSection({
     const ro =
       typeof ResizeObserver === "function" && stageRef.current
         ? new ResizeObserver(() => {
-            measureStage();
-            kickLoop();
-          })
+          measureStage();
+          kickLoop();
+        })
         : null;
     if (ro && stageRef.current) ro.observe(stageRef.current);
 
@@ -802,7 +802,7 @@ export function RunwayHeroSection({
         setIsPlaying(false);
         try {
           stageRef.current?.setPointerCapture(e.pointerId);
-        } catch {}
+        } catch { }
         stillRef.current = false;
         setIsStill(false);
       } else {
@@ -1045,9 +1045,8 @@ export function RunwayHeroSection({
     <section
       ref={rootRef}
       aria-label="Try the Look Runway Hero"
-      className={`rw rw--js is-revealed ${isStill ? "rw--still" : ""} ${
-        isDragging ? "is-dragging" : ""
-      } ${isZoomed ? "rw--zoom" : ""} ${isPlaying ? "is-playing" : ""}`}
+      className={`rw rw--js is-revealed ${isStill ? "rw--still" : ""} ${isDragging ? "is-dragging" : ""
+        } ${isZoomed ? "rw--zoom" : ""} ${isPlaying ? "is-playing" : ""}`}
       style={
         {
           "--rw-c-accent": resolvedConfig.accentColor || "#3b0305",
@@ -1285,9 +1284,8 @@ export function RunwayHeroSection({
                     <button
                       key={`tick-${look.id}`}
                       type="button"
-                      className={`rw__tick ${isPast ? "is-past" : ""} ${
-                        isCur && isPlaying ? "is-run" : ""
-                      }`}
+                      className={`rw__tick ${isPast ? "is-past" : ""} ${isCur && isPlaying ? "is-run" : ""
+                        }`}
                       aria-current={isCur ? "true" : "false"}
                       aria-label={`Look ${lIdx + 1}: ${look.name}`}
                       onClick={() => handleGoLook(lIdx)}
@@ -1403,9 +1401,8 @@ export function RunwayHeroSection({
                               <button
                                 key={`lb-pin-${item.id}`}
                                 type="button"
-                                className={`rw__pin ${
-                                  hotPin === pinNum ? "is-hot" : ""
-                                }`}
+                                className={`rw__pin ${hotPin === pinNum ? "is-hot" : ""
+                                  }`}
                                 data-tip={`${item.slotLabel}: ${item.title}`}
                                 style={
                                   {
@@ -1481,9 +1478,8 @@ export function RunwayHeroSection({
 
               <div
                 key={activeLook.id}
-                className={`rw__look-panel is-in ${
-                  isLookComplete ? "is-complete" : ""
-                }`}
+                className={`rw__look-panel is-in ${isLookComplete ? "is-complete" : ""
+                  }`}
               >
                 <div className="rw__mhead">
                   <span className="rw__mhead-title">{activeLook.name}</span>
@@ -1507,9 +1503,8 @@ export function RunwayHeroSection({
                     return (
                       <li
                         key={itemKey}
-                        className={`rw__item ${isHot ? "is-hot" : ""} ${
-                          isPicking ? "is-picking" : ""
-                        } ${isAdded ? "is-added" : ""}`}
+                        className={`rw__item ${isHot ? "is-hot" : ""} ${isPicking ? "is-picking" : ""
+                          } ${isAdded ? "is-added" : ""}`}
                         data-rw-card={pinNum}
                         style={{ "--i": pinNum } as React.CSSProperties}
                         onMouseEnter={() => setHotPin(pinNum)}

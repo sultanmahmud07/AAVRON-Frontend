@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { getCategories } from "@/lib/services/category-service";
+import { getDynamicCollections } from "@/lib/services/category-service";
 import { Breadcrumb } from "@/components/common/breadcrumb";
 import { ArrowRight } from "lucide-react";
 
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default async function CategoriesPage() {
-  const categories = await getCategories();
+  const categories = await getDynamicCollections();
 
   return (
     <div className="min-h-screen bg-white pb-20">
@@ -75,10 +75,16 @@ export default async function CategoriesPage() {
 
                 <div className="p-5 flex-1 flex flex-col justify-between gap-3">
                   <div className="space-y-1.5">
-                    <span className="text-[11px] font-bold tracking-wider text-[#3b0305] uppercase">
-                      {category.itemCount}{" "}
-                      {category.itemCount === 1 ? "Product" : "Products"} Available
-                    </span>
+                    {category.itemCount > 0 ? (
+                      <span className="text-[11px] font-bold tracking-wider text-[#3b0305] uppercase">
+                        {category.itemCount}{" "}
+                        {category.itemCount === 1 ? "Product" : "Products"} Available
+                      </span>
+                    ) : category.tagline ? (
+                      <span className="text-[11px] font-bold tracking-wider text-[#3b0305] uppercase">
+                        {category.tagline}
+                      </span>
+                    ) : null}
                     <h2 className="text-xl font-bold text-neutral-900 group-hover:text-[#3b0305] transition-colors">
                       {category.name}
                     </h2>

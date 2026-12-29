@@ -73,6 +73,15 @@ export default async function HomePage() {
   const hasExplicitCategoriesSlot = (cms.homeSections || []).some(
     (s) => s.type === "featured_categories"
   );
+  const hasExplicitPromoBannerSlot = (cms.homeSections || []).some(
+    (s) => s.type === "promo_banner"
+  );
+  const hasExplicitBrandStatementSlot = (cms.homeSections || []).some(
+    (s) => s.type === "brand_statement"
+  );
+  const hasExplicitNewsletterSlot = (cms.homeSections || []).some(
+    (s) => s.type === "newsletter"
+  );
   const hasExplicitRunwaySection = orderedSections.some(
     (s) => s.type === "runway_hero"
   );
@@ -81,6 +90,152 @@ export default async function HomePage() {
   const shouldRenderDefaultCategories =
     !hasExplicitCategoriesSlot &&
     (categories.length > 0 || (cms.featuredCategories?.items || []).length > 0);
+
+  const renderCmsSection = (section: (typeof orderedSections)[number]) => {
+    switch (section.type) {
+      case "runway_hero":
+        if (!hasRealRunwayLooks) return null;
+        return (
+          <RunwayHeroSection
+            key={section.id}
+            cmsRunway={cms.runwayHero}
+            products={allProducts}
+          />
+        );
+
+      case "hero":
+        if (useRunwayForHeroSlot) {
+          return (
+            <RunwayHeroSection
+              key={section.id}
+              cmsRunway={cms.runwayHero}
+              products={allProducts}
+            />
+          );
+        }
+        return <HeroSection key={section.id} slides={cms.heroBanners} />;
+
+      case "featured_categories":
+        return (
+          <FeaturedCategories
+            key={section.id}
+            config={cms.featuredCategories}
+            categories={categories}
+          />
+        );
+
+      case "curated_tabs": {
+        const configuredTabs: ResolvedCuratedTab[] | undefined =
+          section.tabs && section.tabs.length > 0
+            ? [...section.tabs]
+                .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+                .map((tab) => {
+                  const resolvedProds = resolveSectionProducts(allProducts, {
+                    ...section,
+                    sourceType: tab.sourceType,
+                    categorySlug: tab.categorySlug,
+                    productIds: tab.productIds,
+                    limit: tab.limit || 8,
+                  });
+                  const defaultHref =
+                    tab.sourceType === "category" && tab.categorySlug
+                      ? `/categories/${tab.categorySlug}`
+                      : tab.sourceType === "trending"
+                        ? "/products?sort=trending"
+                        : tab.sourceType === "new_arrivals"
+                          ? "/categories/new-arrivals"
+                          : tab.sourceType === "best_sellers"
+                            ? "/categories/best-sellers"
+                            : "/products";
+
+                  return {
+                    id: tab.id,
+                    label: tab.label,
+                    title: tab.title || section.title || tab.label,
+                    subtitle:
+                      tab.subtitle || section.subtitle || "Curated Picks",
+                    viewAllLabel:
+                      tab.viewAllLabel || `View All ${tab.label}`,
+                    viewAllHref: tab.viewAllHref || defaultHref,
+                    sourceType: tab.sourceType,
+                    products: resolvedProds,
+                  };
+                })
+            : undefined;
+
+        return (
+          <CuratedTabSlider
+            key={section.id}
+            tabs={configuredTabs}
+            sectionTitle={section.title}
+            sectionSubtitle={section.subtitle}
+            trendingProducts={trendingProducts}
+            newArrivals={newArrivals}
+            bestSellers={bestSellers}
+          />
+        );
+      }
+
+      case "product_slider": {
+        const sectionProducts = resolveSectionProducts(allProducts, section);
+        if (sectionProducts.length === 0) return null;
+        return (
+          <ProductSliderSection
+            key={section.id}
+            subtitle={section.subtitle}
+            title={section.title || "Featured Collection"}
+            description={section.description}
+            viewAllHref={section.viewAllHref}
+            viewAllLabel={section.viewAllLabel}
+            products={sectionProducts}
+            sectionBg={section.sectionBg === "gray" ? "bg-[#fafafa]" : "bg-white"}
+            hasBorder={Boolean(section.hasBorder)}
+            autoPlayInterval={section.autoPlayInterval || 4800}
+          />
+        );
+      }
+
+      case "promo_banner":
+        return <PromoBanner key={section.id} config={cms.promoBanner} />;
+
+      case "brand_statement":
+        return (
+          <BrandStatement
+            key={section.id}
+            brandName={cms.navbar?.brandName}
+            config={section}
+          />
+        );
+
+      case "social_gallery":
+        return (
+          <SocialGallery
+            key={section.id}
+            config={section}
+            fallbackProducts={allProducts}
+          />
+        );
+
+      case "newsletter":
+        return (
+          <NewsletterSection
+            key={section.id}
+            brandName={cms.navbar?.brandName}
+            vendorId={cms.vendorId}
+            branchId={cms.branchId}
+            config={section}
+          />
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  const renderedDynamicSections = orderedSections
+    .map(renderCmsSection)
+    .filter((node): node is React.ReactElement => node !== null);
+  const dynamicMidIndex = Math.ceil(renderedDynamicSections.length / 2);
 
   return (
     <>
@@ -98,132 +253,25 @@ export default async function HomePage() {
         />
       )}
 
-      {orderedSections.map((section) => {
-        switch (section.type) {
-          case "runway_hero":
-            if (!hasRealRunwayLooks) return null;
-            return (
-              <RunwayHeroSection
-                key={section.id}
-                cmsRunway={cms.runwayHero}
-                products={allProducts}
-              />
-            );
+      {renderedDynamicSections.slice(0, dynamicMidIndex)}
 
-          case "hero":
-            if (useRunwayForHeroSlot) {
-              return (
-                <RunwayHeroSection
-                  key={section.id}
-                  cmsRunway={cms.runwayHero}
-                  products={allProducts}
-                />
-              );
-            }
-            return <HeroSection key={section.id} slides={cms.heroBanners} />;
+      {!hasExplicitPromoBannerSlot && cms.promoBanner?.isActive !== false && (
+        <PromoBanner config={cms.promoBanner} />
+      )}
 
-          case "featured_categories":
-            return (
-              <FeaturedCategories
-                key={section.id}
-                config={cms.featuredCategories}
-                categories={categories}
-              />
-            );
+      {!hasExplicitBrandStatementSlot && (
+        <BrandStatement brandName={cms.navbar?.brandName} />
+      )}
 
-          case "curated_tabs": {
-            const configuredTabs: ResolvedCuratedTab[] | undefined =
-              section.tabs && section.tabs.length > 0
-                ? [...section.tabs]
-                    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-                    .map((tab) => {
-                      const resolvedProds = resolveSectionProducts(allProducts, {
-                        ...section,
-                        sourceType: tab.sourceType,
-                        categorySlug: tab.categorySlug,
-                        productIds: tab.productIds,
-                        limit: tab.limit || 8,
-                      });
-                      const defaultHref =
-                        tab.sourceType === "category" && tab.categorySlug
-                          ? `/categories/${tab.categorySlug}`
-                          : tab.sourceType === "trending"
-                            ? "/products?sort=trending"
-                            : tab.sourceType === "new_arrivals"
-                              ? "/categories/new-arrivals"
-                              : tab.sourceType === "best_sellers"
-                                ? "/categories/best-sellers"
-                                : "/products";
+      {renderedDynamicSections.slice(dynamicMidIndex)}
 
-                      return {
-                        id: tab.id,
-                        label: tab.label,
-                        title: tab.title || section.title || tab.label,
-                        subtitle:
-                          tab.subtitle || section.subtitle || "Curated Picks",
-                        viewAllLabel:
-                          tab.viewAllLabel || `View All ${tab.label}`,
-                        viewAllHref: tab.viewAllHref || defaultHref,
-                        sourceType: tab.sourceType,
-                        products: resolvedProds,
-                      };
-                    })
-                : undefined;
-
-            return (
-              <CuratedTabSlider
-                key={section.id}
-                tabs={configuredTabs}
-                sectionTitle={section.title}
-                sectionSubtitle={section.subtitle}
-                trendingProducts={trendingProducts}
-                newArrivals={newArrivals}
-                bestSellers={bestSellers}
-              />
-            );
-          }
-
-          case "product_slider": {
-            const sectionProducts = resolveSectionProducts(allProducts, section);
-            if (sectionProducts.length === 0) return null;
-            return (
-              <ProductSliderSection
-                key={section.id}
-                subtitle={section.subtitle}
-                title={section.title || "Featured Collection"}
-                description={section.description}
-                viewAllHref={section.viewAllHref}
-                viewAllLabel={section.viewAllLabel}
-                products={sectionProducts}
-                sectionBg={section.sectionBg === "gray" ? "bg-[#fafafa]" : "bg-white"}
-                hasBorder={Boolean(section.hasBorder)}
-                autoPlayInterval={section.autoPlayInterval || 4800}
-              />
-            );
-          }
-
-          case "promo_banner":
-            return <PromoBanner key={section.id} config={cms.promoBanner} />;
-
-          case "brand_statement":
-            return <BrandStatement key={section.id} />;
-
-          case "social_gallery":
-            return (
-              <SocialGallery
-                key={section.id}
-                config={section}
-                fallbackProducts={allProducts}
-              />
-            );
-
-          case "newsletter":
-            return <NewsletterSection key={section.id} />;
-
-          default:
-            return null;
-        }
-      })}
+      {!hasExplicitNewsletterSlot && (
+        <NewsletterSection
+          brandName={cms.navbar?.brandName}
+          vendorId={cms.vendorId}
+          branchId={cms.branchId}
+        />
+      )}
     </>
   );
 }

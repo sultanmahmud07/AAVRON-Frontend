@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Image from "next/image";
-import { getCategoryBySlug, getCategories } from "@/lib/services/category-service";
+import { getCategoryBySlug, getDynamicCollections } from "@/lib/services/category-service";
 import { getAllCatalogProducts, getProducts } from "@/lib/services/product-service";
 import { ProductFilterState, ProductSize, SortOption } from "@/types/product";
 import { ProductGrid } from "@/components/product/product-grid";
@@ -59,7 +59,7 @@ export default async function CategoryDetailPage({
 
   const [category, allCategories, allProducts] = await Promise.all([
     getCategoryBySlug(slug),
-    getCategories(),
+    getDynamicCollections(),
     getAllCatalogProducts(),
   ]);
 
@@ -68,7 +68,7 @@ export default async function CategoryDetailPage({
   }
 
   const filters: ProductFilterState = {
-    category: slug,
+    category: category.slug || slug,
     sort: resolvedParams.sort || "featured",
     size: resolvedParams.size,
     color: resolvedParams.color,

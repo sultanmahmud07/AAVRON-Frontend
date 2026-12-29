@@ -72,6 +72,7 @@ export const FOOTER_LINKS = {
     { name: "Home", href: "/" },
     { name: "Shop", href: "/products" },
     { name: "Categories", href: "/categories" },
+    { name: "Blogs & News", href: "/blogs" },
     { name: "About Us", href: "/about" },
     { name: "Contact", href: "/contact" },
     { name: "Privacy Policy", href: "/privacy" },
