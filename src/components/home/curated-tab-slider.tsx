@@ -108,12 +108,12 @@ export function CuratedTabSlider({
 
   const [activeTabId, setActiveTabId] = useState<string>(firstPopulatedTabId);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [itemsPerView, setItemsPerView] = useState(4);
+  const [itemsPerView, setItemsPerView] = useState(5);
 
   useEffect(() => {
     const updateItemsPerView = () => {
       if (typeof window === "undefined") return;
-      if (window.innerWidth >= 1024) setItemsPerView(4);
+      if (window.innerWidth >= 1024) setItemsPerView(5);
       else if (window.innerWidth >= 768) setItemsPerView(3);
       else setItemsPerView(2);
     };
@@ -251,10 +251,10 @@ export function CuratedTabSlider({
                 {products.map((product, idx) => (
                   <div
                     key={`${product.id}-${activeTab?.id}`}
-                    className="flex-shrink-0 px-2 lg:px-2.5"
-                    style={{ width: itemsPerView === 3 ? "33.3333%" : "25%" }}
+                    className="flex-shrink-0 px-1.5 lg:px-2"
+                    style={{ width: `${100 / itemsPerView}%` }}
                   >
-                    <ProductCard product={product} priorityImage={idx < 4} />
+                    <ProductCard product={product} priorityImage={idx < 5} />
                   </div>
                 ))}
               </div>

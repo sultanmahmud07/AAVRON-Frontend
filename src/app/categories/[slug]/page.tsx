@@ -157,7 +157,7 @@ export default async function CategoryDetailPage({
           >
             <ProductGrid
               products={products}
-              columns={3}
+              columns={4}
               emptyMessage={`No products found in ${category.name} matching your active filters.`}
             />
           </ProductFilters>

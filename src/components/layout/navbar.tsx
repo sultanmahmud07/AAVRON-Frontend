@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -66,11 +66,87 @@ export function Navbar({
   const brandTitle = cms?.navbar?.brandName || BRAND.name;
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const [visibleNavCount, setVisibleNavCount] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
   const [langLabel, setLangLabel] = useState<"EN" | "BN">("EN");
   const [quickResults, setQuickResults] = useState<Product[]>([]);
   const searchContainerRef = useRef<HTMLDivElement>(null);
+  const measureContainerRef = useRef<HTMLDivElement>(null);
+  const measureMoreBtnRef = useRef<HTMLSpanElement>(null);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+
+  const isLinkActive = useCallback(
+    (href: string) =>
+      href === "/" || href === "/categories"
+        ? pathname === href
+        : pathname === href ||
+          (href !== "/products" &&
+            !href.includes("?") &&
+            pathname.startsWith(`${href}/`)),
+    [pathname]
+  );
+
+  const recalcDesktopOverflow = useCallback(() => {
+    const container = measureContainerRef.current;
+    const moreBtn = measureMoreBtnRef.current;
+    if (!container || !moreBtn) return;
+
+    const containerWidth = container.clientWidth;
+    if (containerWidth <= 0) return;
+
+    const styles = window.getComputedStyle(container);
+    const gapPx = parseFloat(styles.columnGap || "24") || 24;
+    const itemEls = container.querySelectorAll<HTMLElement>("[data-measure-item]");
+    const widths = Array.from(itemEls).map((el) => el.getBoundingClientRect().width);
+
+    if (widths.length === 0) {
+      setVisibleNavCount(0);
+      return;
+    }
+
+    const totalAllWidth =
+      widths.reduce((sum, w) => sum + w, 0) + gapPx * Math.max(0, widths.length - 1);
+
+    if (totalAllWidth <= containerWidth - 4) {
+      setVisibleNavCount(widths.length);
+      return;
+    }
+
+    const moreReserveWidth = moreBtn.getBoundingClientRect().width + 24;
+    const availableWidth = Math.max(0, containerWidth - moreReserveWidth);
+
+    let used = 0;
+    let fitCount = 0;
+    for (let i = 0; i < widths.length; i += 1) {
+      const nextCost = (i === 0 ? 0 : gapPx) + widths[i];
+      if (used + nextCost <= availableWidth) {
+        used += nextCost;
+        fitCount += 1;
+      } else {
+        break;
+      }
+    }
+
+    setVisibleNavCount(Math.max(1, fitCount));
+  }, []);
+
+  useLayoutEffect(() => {
+    recalcDesktopOverflow();
+  }, [navLinks, recalcDesktopOverflow]);
+
+  useEffect(() => {
+    const container = measureContainerRef.current;
+    if (!container || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => recalcDesktopOverflow());
+    ro.observe(container);
+    window.addEventListener("resize", recalcDesktopOverflow);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", recalcDesktopOverflow);
+    };
+  }, [recalcDesktopOverflow]);
 
   const cartCount = isCartLoaded ? summary.itemCount : 0;
   const wishlistCount = isWishlistLoaded ? wishlist.length : 0;
@@ -97,7 +173,7 @@ export function Navbar({
 
   const visibleQuickResults = searchQuery.trim() ? quickResults : [];
 
-  // Close instant search dropdown when clicking outside
+  // Close instant search dropdown and overflow menu when clicking outside or pressing Escape
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (
@@ -106,9 +182,25 @@ export function Navbar({
       ) {
         setSearchFocused(false);
       }
+      if (
+        moreMenuRef.current &&
+        !moreMenuRef.current.contains(e.target as Node)
+      ) {
+        setMoreMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMoreMenuOpen(false);
+        setSearchFocused(false);
+      }
     };
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   // Lock body scroll when mobile drawer is open
@@ -338,33 +430,113 @@ export function Navbar({
 
         {/* Hairline Divider inside Maroon Header */}
         <div className="hidden lg:block border-t border-white/15 bg-[#330204]">
-          <nav
-            aria-label="Category Navigation"
-            className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-center gap-x-5 xl:gap-x-7 gap-y-2 py-2.5"
-          >
-            {navLinks.map((link) => {
-              const isActive =
-                link.href === "/" || link.href === "/categories"
-                  ? pathname === link.href
-                  : pathname === link.href ||
-                    (link.href !== "/products" &&
-                      !link.href.includes("?") &&
-                      pathname.startsWith(`${link.href}/`));
-
-              return (
-                <Link
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative py-2.5">
+            {/* Hidden Single-Row Measurement Strip */}
+            <div
+              ref={measureContainerRef}
+              aria-hidden="true"
+              className="pointer-events-none invisible absolute inset-x-4 sm:inset-x-6 lg:inset-x-8 top-0 flex items-center gap-x-5 xl:gap-x-7 overflow-hidden"
+            >
+              {navLinks.map((link) => (
+                <span
                   key={link.name}
-                  href={link.href}
-                  className={`text-[11px] xl:text-xs uppercase tracking-wider whitespace-nowrap transition-colors pb-0.5 border-b-2 ${isActive
-                    ? "text-white font-bold border-white"
-                    : "text-white/85 hover:text-white font-medium border-transparent hover:border-white/40"
-                    }`}
+                  data-measure-item
+                  className="text-[11px] xl:text-xs uppercase tracking-wider whitespace-nowrap font-bold pb-0.5 border-b-2 border-transparent shrink-0"
                 >
                   {link.name}
-                </Link>
+                </span>
+              ))}
+              <span
+                ref={measureMoreBtnRef}
+                className="inline-flex items-center justify-center p-1.5 rounded border shrink-0"
+              >
+                <Menu className="w-4 h-4" />
+              </span>
+            </div>
+
+            {(() => {
+              const splitAt =
+                visibleNavCount === null ? navLinks.length : visibleNavCount;
+              const visibleLinks = navLinks.slice(0, splitAt);
+              const overflowLinks = navLinks.slice(splitAt);
+              const hasActiveOverflow = overflowLinks.some((l) =>
+                isLinkActive(l.href)
               );
-            })}
-          </nav>
+
+              return (
+                <nav
+                  aria-label="Category Navigation"
+                  className="flex items-center justify-between gap-4"
+                >
+                  <div className="flex-1 min-w-0 flex items-center justify-center gap-x-5 xl:gap-x-7 overflow-hidden">
+                    {visibleLinks.map((link) => {
+                      const isActive = isLinkActive(link.href);
+                      return (
+                        <Link
+                          key={link.name}
+                          href={link.href}
+                          className={`text-[11px] xl:text-xs uppercase tracking-wider whitespace-nowrap transition-colors pb-0.5 border-b-2 shrink-0 ${
+                            isActive
+                              ? "text-white font-bold border-white"
+                              : "text-white/85 hover:text-white font-medium border-transparent hover:border-white/40"
+                          }`}
+                        >
+                          {link.name}
+                        </Link>
+                      );
+                    })}
+                  </div>
+
+                  {overflowLinks.length > 0 && (
+                    <div ref={moreMenuRef} className="relative shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setMoreMenuOpen((prev) => !prev)}
+                        aria-expanded={moreMenuOpen}
+                        aria-haspopup="menu"
+                        aria-label="Show additional menu links"
+                        title="More Menu"
+                        className={`inline-flex items-center justify-center p-1.5 rounded border transition-colors cursor-pointer ${
+                          moreMenuOpen || hasActiveOverflow
+                            ? "bg-white/15 border-[#f3dfb6] text-[#f3dfb6]"
+                            : "bg-white/8 hover:bg-white/15 border-white/25 text-white"
+                        }`}
+                      >
+                        <Menu className="w-4 h-4" />
+                      </button>
+
+                      {moreMenuOpen && (
+                        <div
+                          role="menu"
+                          className="absolute right-0 top-full mt-2 w-56 rounded-lg bg-[#2c0204] border border-white/20 shadow-2xl py-1.5 z-50"
+                        >
+                          {overflowLinks.map((link) => {
+                            const isActive = isLinkActive(link.href);
+                            return (
+                              <Link
+                                key={link.name}
+                                href={link.href}
+                                role="menuitem"
+                                onClick={() => setMoreMenuOpen(false)}
+                                className={`flex items-center justify-between px-4 py-2.5 text-xs uppercase tracking-wider transition-colors ${
+                                  isActive
+                                    ? "bg-white/15 text-[#f3dfb6] font-bold"
+                                    : "text-white/90 hover:bg-white/10 hover:text-white font-medium"
+                                }`}
+                              >
+                                <span className="truncate">{link.name}</span>
+                                <ChevronRight className="w-3.5 h-3.5 opacity-60 shrink-0" />
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </nav>
+              );
+            })()}
+          </div>
         </div>
       </header>
 

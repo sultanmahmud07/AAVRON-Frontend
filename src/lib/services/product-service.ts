@@ -294,9 +294,7 @@ export async function getProducts(
         break;
       case "featured":
       default:
-        results.sort(
-          (a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0)
-        );
+        // Preserve backend displayOrder / serial sequence from dashboard
         break;
     }
   }

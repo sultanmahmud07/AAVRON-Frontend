@@ -106,7 +106,7 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
           >
             <ProductGrid
               products={products}
-              columns={3}
+              columns={4}
               emptyMessage="No products match your active filters."
             />
           </ProductFilters>
